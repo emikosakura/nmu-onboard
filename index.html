@@ -1495,7 +1495,59 @@
       }
     }
 
-    loadAirtableData();
+    function mapAirtableData(data) {
+      const stepsById = new Map(
+        data.Steps.map(record => [record.id, record.fields])
+      );
+
+      const rolesById = new Map(
+        data.Roles.map(record => [
+          record.id,
+          record.fields["Role Name"]
+        ])
+      );
+
+      const workTasks = data.Work.map(record => {
+        const fields = record.fields;
+        const step = stepsById.get(fields.Steps?.[0]);
+
+        return {
+          id: record.id,
+          title: step?.["Short Description"] || "Untitled task",
+          due: fields["Due Date"] || null,
+          status: fields.Status || "Not Complete",
+          assignedRoles: (fields.Assignee || []).map(
+            id => rolesById.get(id) || "Unknown role"
+          )
+        };
+      });
+
+      console.log("Mapped Airtable tasks:", workTasks.length);
+
+      const sessions = data.Session.map(session => {
+      const sessionTasks = data.Work.filter(record =>
+        (record.fields.Session || []).includes(session.id)
+      );
+
+        return {
+          id: session.id,
+          name: session.fields["Session Name"],
+          tasks: sessionTasks
+        };
+      });
+
+      console.log("Mapped sessions:", sessions);
+
+      return { workTasks, sessions };
+    }
+
+    loadAirtableData().then(data => {
+      if (data) {
+        const { workTasks, sessions } = mapAirtableData(data);
+        console.log("First mapped task:", workTasks[0]);
+        console.log("First mapped session:", sessions[0]);
+      }
+    });
 
 
     /* ---------- boot ---------- */
