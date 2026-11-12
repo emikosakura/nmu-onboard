@@ -645,6 +645,8 @@
         ]})
     ];
 
+    var demoProjects = projects;    
+
     /* ---------- derived state ---------- */
     function projProgress(p){ if(!p.tasks.length) return 0; var dn=p.tasks.filter(function(t){return t.done}).length; return Math.round(dn/p.tasks.length*100); }
     function projStageIdx(p){
@@ -1495,6 +1497,38 @@
       }
     }
 
+    function airtableSessionToProject(session) {
+      return P({
+        id: session.id,
+        name: session.name || "Unnamed Session",
+        cohort: "Airtable session",
+        profile: "community",
+        owner: "sam",
+        launch: session.end || session.start || "2026-12-01",
+        atRisk: false,
+        note: "Live session and task data from Airtable. Profile, owner, and stages are demo placeholders.",
+        docs: [],
+        actual: {},
+        activity: [],
+        tasks: session.tasks.map(function(task) {
+          return {
+            id: task.id,
+            title: task.title,
+            stage: "Intake",
+            who: "sam",
+            due: task.due,
+            pri: "Medium",
+            done: task.done,
+            started: false,
+            blocked: false,
+            note: "Assigned roles: " + task.assignedRoles.join(", "),
+            doc: null,
+            comments: []
+          };
+        })
+      });
+    }
+
     function mapAirtableData(data) {
       const stepsById = new Map(
         data.Steps.map(record => [record.id, record.fields])
@@ -1516,6 +1550,7 @@
           title: step?.["Short Description"] || "Untitled task",
           due: fields["Due Date"] || null,
           status: fields.Status || "Not Complete",
+          done: (fields.Status || "").trim().toLowerCase() === "complete",
           assignedRoles: (fields.Assignee || []).map(
             id => rolesById.get(id) || "Unknown role"
           )
@@ -1525,14 +1560,19 @@
       console.log("Mapped Airtable tasks:", workTasks.length);
 
       const sessions = data.Session.map(session => {
-      const sessionTasks = data.Work.filter(record =>
-        (record.fields.Session || []).includes(session.id)
+      const sessionTasks = workTasks.filter(task =>
+        data.Work.some(record =>
+          record.id === task.id &&
+          (record.fields.Session || []).includes(session.id)
+        )
       );
 
         return {
           id: session.id,
           name: session.fields["Session Name"],
-          tasks: sessionTasks
+          tasks: sessionTasks,
+          start: session.fields["Start Date"] || null,
+          end: session.fields["End Date"] || null
         };
       });
 
