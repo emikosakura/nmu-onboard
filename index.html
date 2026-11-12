@@ -1583,9 +1583,15 @@
 
     loadAirtableData().then(data => {
       if (data) {
-        const { workTasks, sessions } = mapAirtableData(data);
-        console.log("First mapped task:", workTasks[0]);
-        console.log("First mapped session:", sessions[0]);
+        const { sessions } = mapAirtableData(data);
+
+        if (sessions.length > 0) {
+          projects = sessions.map(airtableSessionToProject);
+
+          state.selectedProject = projects[0].id;
+
+          render();
+        }
       }
     });
 
