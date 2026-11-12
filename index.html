@@ -1469,6 +1469,35 @@
       if (ev.key==="Escape"){ closeGuide(); if (wiz) closeWizard(); }
     });
 
+
+    /* ---------- Airtable integration ---------- */
+    async function loadAirtableData() {
+      try {
+        const response = await fetch("/.netlify/functions/getWork");
+
+        if (!response.ok) {
+          throw new Error("Airtable request failed");
+        }
+
+        const data = await response.json();
+
+        console.log("Airtable connection successful!");
+        console.log("Work records:", data.Work?.length);
+        console.log("Steps records:", data.Steps?.length);
+        console.log("Session records:", data.Session?.length);
+        console.log("Site records:", data.Site?.length);
+        console.log("Roles records:", data.Roles?.length);
+
+        return data;
+      } catch (error) {
+        console.error("Unable to load Airtable data:", error.message);
+        return null;
+      }
+    }
+
+    loadAirtableData();
+
+
     /* ---------- boot ---------- */
     renderRolePicker();
     state.role = "pm"; /* sensible defaults behind the picker */
