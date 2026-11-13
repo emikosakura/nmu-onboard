@@ -833,7 +833,7 @@
       h += '<div class="kpi"><div class="kpi-ic green">'+icon("checkc",21)+'</div><div><div class="num">'+completed+'</div><div class="lbl">Completed</div><div class="note">Handed off &amp; archived</div></div></div>';
       h += '</div>';
 
-      h += '<div class="split"><div class="card table-card"><div style="overflow-x:auto"><table><thead><tr><th>Project Name</th><th class="hide-m">Current Stage</th><th>Progress</th><th class="hide-m">Owner</th><th class="hide-m">Next Step</th><th>Status</th></tr></thead><tbody>';
+      h += '<div class="projects-full"><div class="card table-card"><div style="overflow-x:auto"><table><thead><tr><th>Project Name</th><th class="hide-m">Current Stage</th><th>Progress</th><th class="hide-m">Owner</th><th class="hide-m">Next Step</th><th>Status</th></tr></thead><tbody>';
       if (!list.length) h += '<tr class="empty-row"><td colspan="6">No projects match this filter. <button class="link-btn" data-act="clear-filter">Clear filter &amp; search</button></td></tr>';
       list.forEach(function(p){
         var st = projStatus(p), pct = projProgress(p), own = PEOPLE[p.owner];
@@ -847,7 +847,6 @@
         h += '<td>'+statusPill(st)+'</td></tr>';
       });
       h += '</tbody></table></div></div>';
-      h += renderProjectPanel();
       h += '</div>';
       return h;
     }
