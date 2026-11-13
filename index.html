@@ -1120,31 +1120,17 @@
         return '<div class="page-head"><h1>Project not found</h1></div>';
       }
 
-      var completed = p.tasks.filter(function(t){ return t.done; }).length;
       var h = '';
 
+      // Back navigation
       h += '<div class="page-head">';
       h += '<div>';
       h += '<button class="link-btn" data-act="back-projects">← All Projects</button>';
-      h += '<h1>' + esc(p.name) + '</h1>';
-      h += '<p class="sub">' + p.tasks.length + ' tasks · ' + completed + ' completed</p>';
-      h += '</div></div>';
+      h += '</div>';
+      h += '</div>';
 
-      h += '<div class="card table-card">';
-      h += '<div style="overflow-x:auto">';
-      h += '<table>';
-      h += '<thead><tr><th>Task</th><th>Due Date</th><th>Status</th></tr></thead>';
-      h += '<tbody>';
-
-      p.tasks.forEach(function(t){
-        h += '<tr>';
-        h += '<td>' + esc(t.title) + '</td>';
-        h += '<td>' + (t.due ? esc(fmt(new Date(t.due))) : '—') + '</td>';
-        h += '<td>' + (t.done ? 'Complete' : 'Not Complete') + '</td>';
-        h += '</tr>';
-      });
-
-      h += '</tbody></table></div></div>';
+      // Show the existing project details
+      h += renderProjectPanel();
 
       return h;
     }
