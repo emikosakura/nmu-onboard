@@ -1111,6 +1111,44 @@
       return h;
     }
 
+    function renderProjectDetail(){
+      var p = projects.find(function(project){
+        return project.id === state.selectedProject;
+      });
+
+      if (!p) {
+        return '<div class="page-head"><h1>Project not found</h1></div>';
+      }
+
+      var completed = p.tasks.filter(function(t){ return t.done; }).length;
+      var h = '';
+
+      h += '<div class="page-head">';
+      h += '<div>';
+      h += '<button class="link-btn" data-act="back-projects">← All Projects</button>';
+      h += '<h1>' + esc(p.name) + '</h1>';
+      h += '<p class="sub">' + p.tasks.length + ' tasks · ' + completed + ' completed</p>';
+      h += '</div></div>';
+
+      h += '<div class="card table-card">';
+      h += '<div style="overflow-x:auto">';
+      h += '<table>';
+      h += '<thead><tr><th>Task</th><th>Due Date</th><th>Status</th></tr></thead>';
+      h += '<tbody>';
+
+      p.tasks.forEach(function(t){
+        h += '<tr>';
+        h += '<td>' + esc(t.title) + '</td>';
+        h += '<td>' + (t.due ? esc(fmt(new Date(t.due))) : '—') + '</td>';
+        h += '<td>' + (t.done ? 'Complete' : 'Not Complete') + '</td>';
+        h += '</tr>';
+      });
+
+      h += '</tbody></table></div></div>';
+
+      return h;
+    }
+
     /* ================================================================
        RENDER — root + view switching
        ================================================================ */
@@ -1118,6 +1156,7 @@
       if (rerenderSidebar!==false) renderSidebar();
       var c = document.getElementById("content"), h = "";
       if (state.view==="projects") h = renderProjects();
+      else if (state.view==="project-detail") h = renderProjectDetail();
       else if (state.view==="mywork") h = renderMyWork();
       else if (state.view==="reminders") h = renderReminders();
       else if (state.view==="history") h = renderHistory();
@@ -1325,12 +1364,18 @@
       if (act==="pick-role"){ setRole(el.dataset.role); return; }
       if (act==="switch-role"){ renderRolePicker(); document.getElementById("roleOverlay").classList.remove("hidden"); return; }
       if (act==="nav"){ go(el.dataset.view); return; }
+      if (act==="back-projects"){
+        state.view = "projects";
+        render();
+        window.scrollTo(0, 0);
+        return;
+      }
       if (act==="open-project"){
-        state.selectedProject = el.dataset.id; state.addTaskOpen=false;
-        if (state.view!=="projects"){ state.view="projects"; render(); }
-        else { render(); }
-        var panel = document.getElementById("projectPanel");
-        if (panel && window.innerWidth<1180) panel.scrollIntoView({behavior:"smooth", block:"start"});
+        state.selectedProject = el.dataset.id;
+        state.addTaskOpen = false;
+        state.view = "project-detail";
+        render();
+        window.scrollTo(0, 0);
         return;
       }
       if (act==="clear-filter"){ state.statusFilter="All statuses"; state.search=""; render(); return; }
