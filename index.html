@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light" />
     <link rel="icon" href="data:," />
-    <title>NMU Launch Hub</title>
+    <title>NMU OnBoard</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -346,7 +346,7 @@
         <div style="display:flex;align-items:center;gap:11px">
           <div class="brand-mark">N</div>
           <div>
-            <h2>Welcome to NMU Launch Hub</h2>
+            <h2>Welcome to NMU OnBoard</h2>
           </div>
         </div>
         <p class="lede">The onboarding management system for <b>No More Under</b> — every partner-site launch, tracked from intake to handoff. Pick a role to enter the demo. Permissions are real: each role sees and can do different things, and you can switch anytime from the sidebar.</p>
@@ -385,7 +385,7 @@
     <script>
     "use strict";
     /* ================================================================
-       NMU Launch Hub — interactive prototype (demo data, in-memory)
+       NMU OnBoard — interactive prototype (demo data, in-memory)
        ================================================================ */
     var STAGES = ["Intake","Document Collection","Review","Approval","Complete"];
 
@@ -746,7 +746,7 @@
     function renderSidebar(){
       var r = role(), m = me();
       var h = '';
-      h += '<div class="brand"><div class="brand-mark">N</div><div><div class="brand-name">NMU Launch Hub</div><div class="brand-sub">ONBOARDING</div></div></div>';
+      h += '<div class="brand"><div class="brand-mark">N</div><div><div class="brand-name">NMU OnBoard</div><div class="brand-sub">ONBOARDING</div></div></div>';
       h += '<div class="side-search">'+icon("search",15)+'<input id="sideSearch" type="text" placeholder="Search projects, tasks…" value="'+esc(state.search)+'" aria-label="Search projects and tasks"></div>';
       h += '<div class="side-label">WORKSPACE</div>';
       if (r.can.mywork) h += navItem("mywork","briefcase","My Work", null, myOpenCount()||null);
@@ -775,7 +775,7 @@
         nsi.focus(); var v=nsi.value; nsi.setSelectionRange(v.length, v.length);
       });
       /* mobile topbar */
-      var mt = '<div class="brand-mark" style="width:32px;height:32px;font-size:16px">N</div><span class="brand-name">NMU Launch Hub</span>';
+      var mt = '<div class="brand-mark" style="width:32px;height:32px;font-size:16px">N</div><span class="brand-name">NMU OnBoard</span>';
       mt += '<span style="margin-left:auto;display:flex;gap:6px"><button class="switch-btn" data-act="guide" style="margin:0">Demo guide</button><button class="switch-btn" data-act="switch-role" style="margin:0">Switch role</button></span>';
       mt += '<div class="mobile-nav">';
       if (r.can.mywork) mt += '<button data-act="nav" data-view="mywork" class="'+(state.view==="mywork"?"active":"")+'">My Work</button>';
