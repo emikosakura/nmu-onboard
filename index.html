@@ -833,19 +833,18 @@
       h += '<div class="kpi"><div class="kpi-ic green">'+icon("checkc",21)+'</div><div><div class="num">'+completed+'</div><div class="lbl">Completed</div><div class="note">Handed off &amp; archived</div></div></div>';
       h += '</div>';
 
-      h += '<div class="projects-full"><div class="card table-card"><div style="overflow-x:auto"><table><thead><tr><th>Project Name</th><th class="hide-m">Current Stage</th><th>Progress</th><th class="hide-m">Owner</th><th class="hide-m">Next Step</th><th>Status</th></tr></thead><tbody>';
-      if (!list.length) h += '<tr class="empty-row"><td colspan="6">No projects match this filter. <button class="link-btn" data-act="clear-filter">Clear filter &amp; search</button></td></tr>';
+      h += '<div class="projects-full"><div class="card table-card"><div style="overflow-x:auto"><table><thead><tr><th>Project Name</th><th>Progress</th><th class="hide-m">Next Step</th><th>Status</th></tr></thead><tbody>';      if (!list.length) h += '<tr class="empty-row"><td colspan="6">No projects match this filter. <button class="link-btn" data-act="clear-filter">Clear filter &amp; search</button></td></tr>';
+      
       list.forEach(function(p){
-        var st = projStatus(p), pct = projProgress(p), own = PEOPLE[p.owner];
+        var st = projStatus(p), pct = projProgress(p);
         var barCls = st==="At Risk" ? "amber" : st==="Completed" ? "green" : "";
         h += '<tr class="row-click '+(state.selectedProject===p.id?"sel":"")+'" data-act="open-project" data-id="'+p.id+'">';
         h += '<td><div class="pname">'+esc(p.name)+'</div><div class="psub">'+esc(p.cohort)+' · '+esc(PROFILES[p.profile].label)+' site</div></td>';
-        h += '<td class="hide-m">'+esc(projStage(p))+'</td>';
         h += '<td><div class="prog"><span class="track"><span class="fill '+barCls+'" style="width:'+pct+'%"></span></span><span class="pct">'+pct+'%</span></div></td>';
-        h += '<td class="hide-m"><div class="owner-cell">'+avatar(own,"sm")+esc(own.short)+'</div></td>';
         h += '<td class="hide-m" style="color:var(--ink-2)">'+esc(projNextStep(p))+'</td>';
         h += '<td>'+statusPill(st)+'</td></tr>';
       });
+
       h += '</tbody></table></div></div>';
       h += '</div>';
       return h;
