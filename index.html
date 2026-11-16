@@ -860,17 +860,6 @@
       h += '<h2>'+esc(p.name)+'</h2>';
       h += '<div class="meta">'+esc(p.cohort)+' · Owner: '+esc(PEOPLE[p.owner].name)+' · Launch '+fmtYr(d(p.launch))+'<br>Site type: '+esc(PROFILES[p.profile].label)+' · '+totalDays(p.profile)+'-day template runway</div>';
 
-      /* timeline */
-      h += '<div class="panel-sec"><div class="timeline">';
-      STAGES.forEach(function(s, i){
-        var win = p.windows[s], cls = "", sub = "";
-        if (complete || i < idx){ cls="done"; sub = p.actual[s] ? "Completed "+fmt(d(p.actual[s])) : "Completed"; }
-        else if (i === idx){ cls="current"; sub = "In progress · due "+fmt(d(win.end)); }
-        else { cls="future"; sub = i===STAGES.length-1 ? "Handoff & archive" : "Starts "+fmt(d(win.start)); }
-        h += '<div class="tl-step '+cls+'"><span class="tl-dot">'+(cls==="done"?icon("check",13):"")+'</span><div><div class="tl-name">'+s+'</div><div class="tl-sub">'+sub+'</div></div></div>';
-      });
-      h += '</div></div>';
-
       /* tasks */
       h += '<div class="panel-sec"><div class="panel-sec-head"><h3>TASKS</h3>';
       if (r.can.addTask) h += '<button class="link-btn" data-act="toggle-add-task">+ Assign task</button>';
