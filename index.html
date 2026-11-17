@@ -863,7 +863,17 @@
       var h = '<div class="card panel" id="projectPanel">';
       h += '<div class="panel-eyebrow">PROJECT DETAIL</div>';
       h += '<h2>'+esc(p.name)+'</h2>';
-      h += '<div class="meta">'+esc(p.cohort)+' · Owner: '+esc(PEOPLE[p.owner].name)+' · Launch '+fmtYr(d(p.launch))+'<br>Site type: '+esc(PROFILES[p.profile].label)+' · '+totalDays(p.profile)+'-day template runway</div>';
+      h += '<div class="meta">';
+      if (p.start) {
+        h += 'Session start: ' + fmt(d(p.start));
+      }
+
+      if (p.end) {
+        h += ' · Session end: ' + fmt(d(p.end));
+      }
+
+      h += '<br>' + p.tasks.length + ' onboarding tasks';
+      h += '</div>';
 
       /* tasks */
       h += '<div class="panel-sec"><div class="panel-sec-head"><h3>TASKS</h3>';
@@ -1528,6 +1538,8 @@
       return P({
         id: session.id,
         name: session.name || "Unnamed Session",
+        start: session.start,
+        end: session.end,
         cohort: "Airtable session",
         profile: "community",
         owner: "sam",
@@ -1613,7 +1625,14 @@
           name: session.fields["Session Name"],
           tasks: sessionTasks,
           start: session.fields["Start Date"] || null,
-          end: session.fields["End Date"] || null
+          end: session.fields["End Date"]
+            ? new Intl.DateTimeFormat("en-CA", {
+                timeZone: "America/Los_Angeles",
+                year: "numeric",
+                month: "2-digit",
+                day: "2-digit"
+              }).format(new Date(session.fields["End Date"] + "T00:00:00Z"))
+            : null
         };
       });
 
