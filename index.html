@@ -432,7 +432,13 @@
     function d(iso){ var p=iso.split("-"); return new Date(+p[0],+p[1]-1,+p[2]); }
     function iso(dt){ return dt.getFullYear()+"-"+String(dt.getMonth()+1).padStart(2,"0")+"-"+String(dt.getDate()).padStart(2,"0"); }
     function addDays(dt,n){ var x=new Date(dt); x.setDate(x.getDate()+n); return x; }
-    function fmt(dt){ return dt.toLocaleDateString("en-US",{month:"short",day:"numeric"}); }
+    function fmt(dt){
+      return dt.toLocaleDateString("en-US", {
+        month: "numeric",
+        day: "numeric",
+        year: "2-digit"
+      });
+    }
     function fmtFull(dt){ return dt.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"}); }
     function fmtYr(dt){ return dt.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}); }
     function daysBetween(a,b){ return Math.round((b-a)/86400000); }
@@ -1563,10 +1569,23 @@
         const fields = record.fields;
         const step = stepsById.get(fields.Steps?.[0]);
 
+        if (fields["Due Date"]?.startsWith("2026-05-2")) {
+          console.log("Task:", step?.["Short Description"]);
+          console.log("Raw Airtable date:", fields["Due Date"]);
+          console.log("Displayed date:", fmt(d(fields["Due Date"])));
+        }
+
         return {
           id: record.id,
           title: step?.["Short Description"] || "Untitled task",
-          due: fields["Due Date"] || null,
+          due: fields["Due Date"]
+            ? new Intl.DateTimeFormat("en-CA", {
+                timeZone: "America/Los_Angeles",
+                year: "numeric",
+                month: "2-digit",
+                day: "2-digit"
+              }).format(new Date(fields["Due Date"] + "T00:00:00Z"))
+            : null,
           status: fields.Status || "Not Complete",
           done: (fields.Status || "").trim().toLowerCase() === "complete",
           assignedRoles: (fields.Assignee || []).map(
