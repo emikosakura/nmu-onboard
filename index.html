@@ -881,7 +881,10 @@
         var dueCls = (!t.done && d(t.due)<TODAY) ? "t-due overdue" : "t-due";
         h += '<div class="task-row"><input type="checkbox" class="cbx" data-act="toggle-task" data-pid="'+p.id+'" data-tid="'+t.id+'" '+(t.done?"checked":"")+(can?"":" disabled")+' aria-label="'+esc(t.title)+'" title="'+(can?"Mark task "+(t.done?"not done":"done"):(state.role==="viewer"?"Read-only for host partners":"Only "+PEOPLE[t.who].name+" or Dana can check this off"))+'">';
         h += '<span class="t-title'+(t.done?" done":"")+'">'+esc(t.title)+'</span>';
-        h += '<span class="'+dueCls+'">'+fmt(d(t.due))+'</span>'+avatar(PEOPLE[t.who],"sm")+'</div>';
+        h += '<span class="'+dueCls+'">'+fmt(d(t.due))+'</span>';
+        h += '<span style="font-size:12px;color:var(--ink-2);min-width:130px;text-align:right;">'
+          + esc((t.assignedRoles || []).join(", ") || "Unassigned")
+          + '</span></div>';
       });
       if (state.role==="member") h += '<p class="kbd-hint" style="margin:10px 0 0">You can check off tasks assigned to you. Others are owned by teammates.</p>';
       h += '</div>';
@@ -1540,6 +1543,7 @@
             title: task.title,
             stage: "Intake",
             who: "sam",
+            assignedRoles: task.assignedRoles || [],
             due: task.due,
             pri: "Medium",
             done: task.done,
