@@ -873,23 +873,25 @@
       h += '</div>';
 
       /* tasks */
-      h += '<div class="panel-sec"><div class="panel-sec-head"><h3>TASKS</h3>';
-      if (r.can.addTask) h += '<button class="link-btn" data-act="toggle-add-task">+ Assign task</button>';
-      h += '</div>';
 
-      // Get unique assigned roles from this project's tasks
+      // Get unique assigned roles from Airtable tasks
       var availableRoles = [...new Set(
         p.tasks.flatMap(function(t) {
           return t.assignedRoles || [];
         })
       )].sort();
 
-      // Remember the selected role
       var selectedRole = state.projectRoleFilter || "All Roles";
 
-      // Build the role filter
-      h += '<div style="display:flex;align-items:center;gap:12px;margin:14px 0;flex-wrap:wrap;">';
+      // TASKS heading and role filter on the same row
+      h += '<div class="panel-sec">';
+      h += '<div class="panel-sec-head" style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;">';
+
+      h += '<h3>TASKS</h3>';
+
+      h += '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">';
       h += '<label for="projectRoleFilter" style="font-size:13px;font-weight:600;">Assigned Role:</label>';
+
       h += '<select class="select" id="projectRoleFilter">';
       h += '<option value="All Roles">All Roles</option>';
 
@@ -899,7 +901,9 @@
           '>' + esc(roleName) + '</option>';
       });
 
-      h += '</select></div>'; 
+      h += '</select>';
+      h += '</div>'; // Close filter container
+      h += '</div>'; // Close panel-sec-head
 
       if (state.addTaskOpen && r.can.addTask){
         h += '<div class="add-task-form"><input id="ntTitle" type="text" placeholder="Task title"><select id="ntWho">';
