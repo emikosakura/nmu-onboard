@@ -768,8 +768,6 @@
         h += '<button class="proj-link '+(state.selectedProject===p.id && state.view==="projects"?"sel":"")+'" data-act="open-project" data-id="'+p.id+'"><span class="dot" style="background:'+c+'"></span>'+esc(p.name)+'</button>';
       });
       h += '</div><div class="side-spacer"></div>';
-      h += '<button class="guide-btn" data-act="guide">'+icon("book",16)+' Demo guide · 15 min</button>';
-      h += '<div class="storage"><b>Drive storage</b><div class="bar"><i></i></div><p>6.8 GB of 10 GB · synced with Airtable</p></div>';
       h += '<div class="user-card">'+avatar(m)+'<div class="who"><b>'+esc(m.name)+'</b><span>'+esc(r.label)+'</span></div><button class="switch-btn" data-act="switch-role">Switch role</button></div>';
       document.getElementById("sidebar").innerHTML = h;
       var si = document.getElementById("sideSearch");
