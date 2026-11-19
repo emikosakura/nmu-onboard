@@ -929,8 +929,10 @@
        RENDER — My Work
        ================================================================ */
     function renderMyWork(){
-      var myId = role().person;
-      var mine = allTasks().filter(function(x){ return x.t.who===myId; });
+      var myRole = "Program Manager";
+      var mine = allTasks().filter(function(x){
+        return (x.t.assignedRoles || []).includes(myRole);
+      });
       mine.sort(function(a,b){ if (a.t.done!==b.t.done) return a.t.done?1:-1; return a.t.due<b.t.due?-1:1; });
       var open = mine.filter(function(x){return !x.t.done});
       var dueWeek = open.filter(function(x){ return daysBetween(TODAY, d(x.t.due))<=7 && daysBetween(TODAY,d(x.t.due))>=-7; }).length;
@@ -957,8 +959,8 @@
       h += '<div class="kpi"><div class="kpi-ic slate">'+icon("grid",21)+'</div><div><div class="num">'+activeProjects+'</div><div class="lbl">Active projects</div><div class="note">With open work for you</div></div></div>';
       h += '</div>';
 
-      h += '<div class="split"><div class="card table-card"><div style="overflow-x:auto"><table><thead><tr><th style="width:40px"></th><th>Task</th><th>Project</th><th>Due Date</th><th>Priority</th><th>Status</th></tr></thead><tbody>';
-      if (!shown.length) h += '<tr class="empty-row"><td colspan="6">Nothing here — no tasks match this filter.</td></tr>';
+      h += '<div class="split"><div class="card table-card"><div style="overflow-x:auto"><table><thead><tr><th style="width:40px"></th><th>Task</th><th>Project</th><th>Due Date</th><th>Status</th></tr></thead><tbody>';
+      if (!shown.length) h += '<tr class="empty-row"><td colspan="5">Nothing here — no tasks match this filter.</td></tr>';
       shown.forEach(function(x){
         var t = x.t, st = taskStatus(t);
         var stPill = st==="Completed" ? '<span class="pill green"><i></i>Completed</span>'
@@ -971,7 +973,7 @@
         h += '<td><input type="checkbox" class="cbx" data-act="toggle-task" data-pid="'+x.p.id+'" data-tid="'+t.id+'" '+(t.done?"checked":"")+' aria-label="'+esc(t.title)+'"></td>';
         h += '<td><span class="pname" style="font-size:14px;'+(t.done?"color:var(--muted);text-decoration:line-through;font-weight:500":"")+'">'+esc(t.title)+'</span></td>';
         h += '<td style="color:var(--ink-2)">'+esc(x.p.name)+'</td>';
-        h += '<td style="white-space:nowrap">'+fmtFull(d(t.due))+'</td><td>'+priPill+'</td><td>'+stPill+'</td></tr>';
+        h += '<td style="white-space:nowrap">'+fmtFull(d(t.due))+'</td><td>'+stPill+'</td></tr>';
       });
       h += '</tbody></table></div></div>';
       h += sel ? renderTaskPanel(sel.p, sel.t) : '<div class="card panel"><p style="color:var(--muted)">Select a task to see its detail.</p></div>';
@@ -985,7 +987,10 @@
       var h = '<div class="card panel">';
       h += '<div class="panel-eyebrow">TASK DETAIL</div><h2 style="font-size:18px">'+esc(t.title)+'</h2>';
       h += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px 18px;margin-top:14px">';
-      h += '<div><div class="panel-eyebrow">OWNER</div><div style="display:flex;align-items:center;gap:8px;margin-top:5px">'+avatar(own,"sm")+'<b style="font-size:13.5px">'+esc(own.name)+'</b></div></div>';
+      var ownerDisplay = t.assignedRoles && t.assignedRoles.length
+        ? t.assignedRoles.join(", ")
+        : (own ? own.name : "Unassigned");
+      h += '<div><div class="panel-eyebrow">ASSIGNED ROLES</div><div style="margin-top:5px;font-size:13.5px;font-weight:700">'+esc(ownerDisplay)+'</div></div>';
       h += '<div><div class="panel-eyebrow">DUE DATE</div><div style="font-weight:700;margin-top:7px;font-size:13.5px">'+fmtFull(d(t.due))+'</div></div>';
       h += '<div><div class="panel-eyebrow">PROJECT</div><div style="margin-top:5px"><button class="link-btn" data-act="open-project" data-id="'+p.id+'" style="font-size:13.5px;color:var(--navy);font-weight:700">'+esc(p.name)+'</button></div></div>';
       h += '<div><div class="panel-eyebrow">PRIORITY</div><div style="margin-top:5px">'+priPill+'</div></div>';
