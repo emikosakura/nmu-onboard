@@ -876,6 +876,31 @@
       h += '<div class="panel-sec"><div class="panel-sec-head"><h3>TASKS</h3>';
       if (r.can.addTask) h += '<button class="link-btn" data-act="toggle-add-task">+ Assign task</button>';
       h += '</div>';
+
+      // Get unique assigned roles from this project's tasks
+      var availableRoles = [...new Set(
+        p.tasks.flatMap(function(t) {
+          return t.assignedRoles || [];
+        })
+      )].sort();
+
+      // Remember the selected role
+      var selectedRole = state.projectRoleFilter || "All Roles";
+
+      // Build the role filter
+      h += '<div style="display:flex;align-items:center;gap:12px;margin:14px 0;flex-wrap:wrap;">';
+      h += '<label for="projectRoleFilter" style="font-size:13px;font-weight:600;">Assigned Role:</label>';
+      h += '<select class="select" id="projectRoleFilter">';
+      h += '<option value="All Roles">All Roles</option>';
+
+      availableRoles.forEach(function(roleName) {
+        h += '<option value="' + esc(roleName) + '"' +
+          (selectedRole === roleName ? ' selected' : '') +
+          '>' + esc(roleName) + '</option>';
+      });
+
+      h += '</select></div>'; 
+
       if (state.addTaskOpen && r.can.addTask){
         h += '<div class="add-task-form"><input id="ntTitle" type="text" placeholder="Task title"><select id="ntWho">';
         ["dana","sam","marcus","priya","elena"].forEach(function(k){ h += '<option value="'+k+'"'+(k===p.owner?" selected":"")+'>'+PEOPLE[k].name+'</option>'; });
@@ -883,15 +908,32 @@
         STAGES.forEach(function(s){ h += '<option '+(s===projStage(p)?"selected":"")+'>'+s+'</option>'; });
         h += '</select><div style="display:flex;gap:8px"><button class="btn btn-teal btn-sm" data-act="add-task" data-id="'+p.id+'">Add task</button><button class="btn btn-ghost btn-sm" data-act="toggle-add-task">Cancel</button></div></div>';
       }
-      p.tasks.forEach(function(t){
+      
+      var filteredTasks = p.tasks.filter(function(t) {
+        return selectedRole === "All Roles" ||
+          (t.assignedRoles || []).includes(selectedRole);
+      });
+
+      h += '<div style="font-size:12px;color:var(--muted);margin-bottom:10px;">';
+      h += 'Showing ' + filteredTasks.length + ' of ' + p.tasks.length + ' tasks';
+      h += '</div>';
+
+      filteredTasks.forEach(function(t){
         var can = canToggle(t);
         var dueCls = (!t.done && d(t.due)<TODAY) ? "t-due overdue" : "t-due";
         h += '<div class="task-row"><input type="checkbox" class="cbx" data-act="toggle-task" data-pid="'+p.id+'" data-tid="'+t.id+'" '+(t.done?"checked":"")+(can?"":" disabled")+' aria-label="'+esc(t.title)+'" title="'+(can?"Mark task "+(t.done?"not done":"done"):(state.role==="viewer"?"Read-only for host partners":"Only "+PEOPLE[t.who].name+" or Dana can check this off"))+'">';
         h += '<span class="t-title'+(t.done?" done":"")+'">'+esc(t.title)+'</span>';
         h += '<span class="'+dueCls+'">'+fmt(d(t.due))+'</span>';
-        h += '<span style="font-size:12px;color:var(--ink-2);min-width:130px;text-align:right;">'
-          + esc((t.assignedRoles || []).join(", ") || "Unassigned")
-          + '</span></div>';
+        h += '<span style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:12px;color:var(--ink-2);min-width:160px;text-align:right;">';
+        if (t.assignedRoles && t.assignedRoles.length) {
+          t.assignedRoles.forEach(function(roleName) {
+            h += '<span>' + esc(roleName) + '</span>';
+          });
+        } else {
+          h += '<span>Unassigned</span>';
+        }
+
+        h += '</span></div>';
       });
       if (state.role==="member") h += '<p class="kbd-hint" style="margin:10px 0 0">You can check off tasks assigned to you. Others are owned by teammates.</p>';
       h += '</div>';
@@ -1161,6 +1203,15 @@
       if (sf) sf.addEventListener("change", function(){ state.statusFilter = sf.value; renderMain(false); renderSidebar(); });
       var mf = document.getElementById("myFilter");
       if (mf) mf.addEventListener("change", function(){ state.myFilter = mf.value; renderMain(false); });
+
+      var prf = document.getElementById("projectRoleFilter");
+
+      if (prf) {
+        prf.addEventListener("change", function() {
+          state.projectRoleFilter = prf.value;
+          renderMain(false);
+        });
+      }
     }
     function render(){ renderSidebar(); renderMain(false); }
     function go(view){ state.view = view; state.addTaskOpen=false; render(); window.scrollTo({top:0}); }
