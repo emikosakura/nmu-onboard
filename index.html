@@ -665,7 +665,15 @@
     }
     function projStage(p){ return STAGES[projStageIdx(p)]; }
     function projComplete(p){ return p.tasks.length>0 && p.tasks.every(function(t){return t.done}); }
-    function projStatus(p){ if (projComplete(p)) return "Completed"; return p.atRisk ? "At Risk" : "On Track"; }
+    function projStatus(p){
+      if (projComplete(p)) return "Completed";
+
+      var hasOverdueTasks = p.tasks.some(function(t){
+        return !t.done && t.due && d(t.due) < TODAY;
+      });
+
+      return (hasOverdueTasks || p.atRisk) ? "At Risk" : "On Track";
+    }
     function projNextStep(p){
       var open = p.tasks.filter(function(t){return !t.done});
       if (!open.length) return "Handoff archived";
@@ -984,7 +992,10 @@
       });
       mine.sort(function(a,b){ if (a.t.done!==b.t.done) return a.t.done?1:-1; return a.t.due<b.t.due?-1:1; });
       var open = mine.filter(function(x){return !x.t.done});
-      var dueWeek = open.filter(function(x){ return daysBetween(TODAY, d(x.t.due))<=7 && daysBetween(TODAY,d(x.t.due))>=-7; }).length;
+      var dueWeek = open.filter(function(x){
+        var days = daysBetween(TODAY, d(x.t.due));
+        return days >= 0 && days <= 7;
+      }).length;
       var doneCount = mine.filter(function(x){return x.t.done}).length;
       var activeProjects = new Set(open.map(function(x){return x.p.id})).size;
       var shown = mine.filter(function(x){
@@ -1032,7 +1043,6 @@
 
     function renderTaskPanel(p, t){
       var own = PEOPLE[t.who];
-      var priPill = t.pri==="High" ? '<span class="pill pri-high">High</span>' : t.pri==="Medium" ? '<span class="pill pri-med">Medium</span>' : '<span class="pill pri-low">Low</span>';
       var h = '<div class="card panel">';
       h += '<div class="panel-eyebrow">TASK DETAIL</div><h2 style="font-size:18px">'+esc(t.title)+'</h2>';
       h += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px 18px;margin-top:14px">';
@@ -1042,7 +1052,6 @@
       h += '<div><div class="panel-eyebrow">ASSIGNED ROLES</div><div style="margin-top:5px;font-size:13.5px;font-weight:700">'+esc(ownerDisplay)+'</div></div>';
       h += '<div><div class="panel-eyebrow">DUE DATE</div><div style="font-weight:700;margin-top:7px;font-size:13.5px">'+fmtFull(d(t.due))+'</div></div>';
       h += '<div><div class="panel-eyebrow">PROJECT</div><div style="margin-top:5px"><button class="link-btn" data-act="open-project" data-id="'+p.id+'" style="font-size:13.5px;color:var(--navy);font-weight:700">'+esc(p.name)+'</button></div></div>';
-      h += '<div><div class="panel-eyebrow">PRIORITY</div><div style="margin-top:5px">'+priPill+'</div></div>';
       h += '</div>';
       if (t.note) h += '<div class="panel-sec"><h3>NOTES</h3><p style="margin:8px 0 0;color:var(--ink-2);line-height:1.6;font-size:13.5px">'+esc(t.note)+'</p></div>';
       if (t.doc) h += '<div class="panel-sec"><h3>LINKED DOCUMENT</h3><div class="doc-row" style="margin-top:9px"><span class="doc-ic">GD</span><div><div class="d-name">'+esc(t.doc.name)+'</div><div class="d-meta">'+esc(t.doc.meta)+'</div></div><button class="open" data-act="open-doc" data-name="'+esc(t.doc.name)+'">Open ↗</button></div></div>';
