@@ -428,7 +428,8 @@
     };
 
     /* ---------- date helpers (demo "today" is fixed for a stable rehearsal) ---------- */
-    var TODAY = new Date(2026,10,3); /* Tue, Nov 3 2026 */
+    var TODAY = new Date();
+    TODAY.setHours(0, 0, 0, 0);
     function d(iso){ var p=iso.split("-"); return new Date(+p[0],+p[1]-1,+p[2]); }
     function iso(dt){ return dt.getFullYear()+"-"+String(dt.getMonth()+1).padStart(2,"0")+"-"+String(dt.getDate()).padStart(2,"0"); }
     function addDays(dt,n){ var x=new Date(dt); x.setDate(x.getDate()+n); return x; }
@@ -759,7 +760,6 @@
       h += navItem("projects","grid","All Projects", projects.length, null);
       if (r.can.reminders) h += navItem("reminders","bell","Reminders", overdueCount()||null, null);
       h += navItem("history","hist","Project History", null, null);
-      h += navItem("assumptions","info","Assumptions", null, null);
       if (r.can.admin) h += navItem("admin","gear","Admin", null, null);
       h += '<div class="side-label">PROJECTS</div><div class="side-projects">';
       projects.slice(0,6).forEach(function(p){
@@ -1124,28 +1124,6 @@
     }
 
     /* ================================================================
-       RENDER — Assumptions
-       ================================================================ */
-    function renderAssumptions(){
-      var items = [
-        {t:"Task durations are estimates", tag:"From staff interviews", d:"The per-stage durations in every site-type template (e.g. 14 days for Document Collection at a community pool) come from NMU staff interviews, not from measured history. They're our best current guess — which is exactly why the history view tracks planned vs. actual from day one."},
-        {t:"The learning loop is phase 2, not MVP", tag:"Phase 2", d:"Templates don't auto-improve in the MVP. The MVP ships the raw material — per-project stage history with planned-vs-actual dates — and recalibrating templates from that data is the phase-2 story (and a strong grant narrative). We'd rather say that plainly than demo a learning feature that isn't real yet."},
-        {t:"Airtable stays the system of record", tag:"Architecture", d:"The Hub is a working layer on top of Airtable, not a replacement. Every save in the Hub syncs back to Airtable, so NMU never has two competing sources of truth and there's no migration or new per-seat license."},
-        {t:"Tasks assign to roles, not people", tag:"Nonprofit turnover", d:"Templates assign work to roles (Program Manager, Coordinator, Site Lead) rather than named individuals. When staff turn over — a fact of nonprofit life — the work re-points to whoever holds the role instead of dying in a departed person's list. In this demo, roles are pre-filled with the current holder so you can see real names."},
-        {t:"Reminders go through NMU's existing email", tag:"No new tools", d:"Reminder buttons send through the email NMU already uses. Partners and staff don't need a new account, app, or login to be nudged about a waiting task."},
-        {t:"No youth data lives in the Hub", tag:"Privacy", d:"The Hub tracks sites, tasks, and documents about onboarding logistics only. No youth or family data is duplicated here — it stays in the systems NMU already governs, which keeps the privacy surface small and host-partner access safe to offer."}
-      ];
-      var h = '<div class="page-head"><div><h1>Assumptions</h1><p class="sub">What we\'re taking on faith today, stated plainly — each one is a question we\'d love NMU\'s read on.</p></div></div>';
-      h += '<div class="assume-grid">';
-      items.forEach(function(it){
-        h += '<div class="card assume-card"><h3>'+icon("info",17)+' '+esc(it.t)+'</h3><p>'+esc(it.d)+'</p><div class="tag"><span class="assume-badge">'+esc(it.tag)+'</span></div></div>';
-      });
-      h += '</div>';
-      h += '<div class="card" style="margin-top:16px;padding:20px 22px"><h3 class="sec-title" style="font-size:15px">How we\'ll know if an assumption is wrong</h3><p style="margin:6px 0 0;color:var(--ink-2);line-height:1.6;font-size:13.5px">The History view compares planned vs. actual stage dates on every project. If Document Collection consistently runs 20 days instead of 14, the template is wrong — and by phase 2, the Hub will say so itself. Until then, this page is the honest list.</p></div>';
-      return h;
-    }
-
-    /* ================================================================
        RENDER — Admin
        ================================================================ */
     function renderAdmin(){
@@ -1205,7 +1183,6 @@
       else if (state.view==="mywork") h = renderMyWork();
       else if (state.view==="reminders") h = renderReminders();
       else if (state.view==="history") h = renderHistory();
-      else if (state.view==="assumptions") h = renderAssumptions();
       else if (state.view==="admin") h = renderAdmin();
       c.innerHTML = h;
       var sf = document.getElementById("statusFilter");
