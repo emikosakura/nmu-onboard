@@ -930,6 +930,11 @@
       });
 
       h += '</select>';
+
+      if (r.can.addTask) {
+        h += '<button class="btn btn-teal btn-sm" data-act="toggle-add-task">'+icon("plus",15)+' New Task</button>';
+      }
+
       h += '</div>'; // Close filter container
       h += '</div>'; // Close panel-sec-head
 
