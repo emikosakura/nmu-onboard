@@ -711,7 +711,16 @@
       addTaskOpen:false
     };
     function role(){ return ROLES[state.role]; }
-    function me(){ return PEOPLE[role().person]; }
+    function me(){
+      if(state.role === "member" && state.selectedAirtableRole){
+        return {
+          ...PEOPLE[role().person],
+          name: state.selectedAirtableRole
+        };
+      }
+
+      return PEOPLE[role().person];
+    }
     function canToggle(t){ if(!state.role) return false; if (role().can.editAll) return true; if (state.role==="member") return t.who===role().person; return false; }
 
     /* ---------- tiny DOM helpers ---------- */
@@ -926,7 +935,9 @@
 
       if (state.addTaskOpen && r.can.addTask){
         h += '<div class="add-task-form"><input id="ntTitle" type="text" placeholder="Task title"><select id="ntWho">';
-        ["dana","sam","marcus","priya","elena"].forEach(function(k){ h += '<option value="'+k+'"'+(k===p.owner?" selected":"")+'>'+PEOPLE[k].name+'</option>'; });
+        availableRoles.forEach(function(roleName){
+          h += '<option value="'+esc(roleName)+'">'+esc(roleName)+'</option>';
+        });
         h += '</select><select id="ntStage">';
         STAGES.forEach(function(s){ h += '<option '+(s===projStage(p)?"selected":"")+'>'+s+'</option>'; });
         h += '</select><div style="display:flex;gap:8px"><button class="btn btn-teal btn-sm" data-act="add-task" data-id="'+p.id+'">Add task</button><button class="btn btn-ghost btn-sm" data-act="toggle-add-task">Cancel</button></div></div>';
@@ -1023,7 +1034,10 @@
       h += '<div class="head-actions"><select class="select" id="myFilter" aria-label="Filter my tasks">';
       ["All","Open","Overdue","Completed"].forEach(function(f){ h += '<option '+(state.myFilter===f?"selected":"")+'>'+f+'</option>'; });
       h += '</select>';
-      h += '<button class="btn btn-teal" data-act="my-new-task">'+icon("plus",15)+' New Task</button></div></div>';
+      if (role().can.addTask) {
+        h += '<button class="btn btn-teal" data-act="my-new-task">'+icon("plus",15)+' New Task</button>';
+      }
+      h += '</div></div>';
 
       h += '<div class="kpis">';
       h += '<div class="kpi"><div class="kpi-ic teal">'+icon("clock",21)+'</div><div><div class="num">'+dueWeek+'</div><div class="lbl">Due this week</div><div class="note"><b>'+open.filter(function(x){return daysBetween(TODAY,d(x.t.due))>=0 && daysBetween(TODAY,d(x.t.due))<=2}).length+'</b> due in the next 48 hours</div></div></div>';
@@ -1518,17 +1532,35 @@
 
       if (act==="toggle-add-task"){ state.addTaskOpen = !state.addTaskOpen; renderMain(false); renderSidebar(); return; }
       if (act==="add-task"){
+        if (!role().can.addTask) {
+          toast("Only Program Managers can create tasks");
+          return;
+        }
+
         var p = findProj(el.dataset.id);
+        if (!p) return;
+
         var title = document.getElementById("ntTitle").value.trim();
-        if (!title){ toast("Give the task a title first"); return; }
+        if (!title){
+          toast("Give the task a title first");
+          return;
+        }
+
         var who = document.getElementById("ntWho").value;
         var stage = document.getElementById("ntStage").value;
-        var nt = T(title, stage, who, iso(addDays(TODAY, 5)), "Medium", false);
+
+        var nt = T(title, stage, "sam", iso(addDays(TODAY, 5)), "Medium", false);
+
+        nt.assignedRoles = [who];
+
         p.tasks.push(nt);
-        logActivity(p, "assigned a new task: “"+title+"” to "+PEOPLE[who].name);
+
+        logActivity(p, "assigned a new task: “"+title+"” to "+who);
+
         state.addTaskOpen = false;
         render();
-        toast("Task assigned to "+PEOPLE[who].name, title+" · added to "+p.name);
+
+        toast("Task assigned to "+who, title+" · added to "+p.name);
         return;
       }
       if (act==="save-note"){
@@ -1579,14 +1611,21 @@
         return;
       }
       if (act==="my-new-task"){
-        /* jump to the person's first open project and open the assign form (PM) or toast */
-        var firstMine = allTasks().filter(function(x){return x.t.who===role().person && !x.t.done})[0];
-        if (role().can.addTask && firstMine){
-          state.selectedProject = firstMine.p.id; state.addTaskOpen = true; go("projects");
-          toast("Assign a task on "+firstMine.p.name, "Use the form in the project panel");
-        } else {
-          toast("New tasks are created by the Program Manager", "Team members receive tasks in My Work — switch to Dana to try creating one");
+        if (!role().can.addTask){
+          toast("Only Program Managers can create tasks");
+          return;
         }
+
+        var firstProject = projects[0];
+
+        if (firstProject){
+          state.selectedProject = firstProject.id;
+          state.view = "project-detail";
+          state.addTaskOpen = true;
+          render();
+          window.scrollTo(0, 0);
+        }
+
         return;
       }
       if (act==="hist-pick"){ state.histProject = el.dataset.id; renderMain(false); return; }
