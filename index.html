@@ -1116,15 +1116,19 @@
       });
       h += '</div>';
 
-      /* notes */
-      h += '<div class="panel-sec"><h3 style="font-size:11px;letter-spacing:.12em;color:var(--muted);margin:0 0 10px">INTERNAL NOTES</h3>';
-      if (r.can.notes){
-        h += '<textarea class="note-edit" id="noteEdit" aria-label="Internal notes">'+esc(p.note)+'</textarea>';
-        h += '<div style="margin-top:8px;display:flex;gap:8px;align-items:center"><button class="btn btn-ghost btn-sm" data-act="save-note" data-id="'+p.id+'">Save note</button><span class="kbd-hint">Syncs to Airtable on save</span></div>';
-      } else {
-        h += '<div class="note-box">'+esc(p.note)+'</div>';
+      /* notes — NMU staff only */
+      if (state.role !== "viewer") {
+        h += '<div class="panel-sec"><h3 style="font-size:11px;letter-spacing:.12em;color:var(--muted);margin:0 0 10px">INTERNAL NOTES</h3>';
+
+        if (r.can.notes) {
+          h += '<textarea class="note-edit" id="noteEdit" aria-label="Internal notes">'+esc(p.note)+'</textarea>';
+          h += '<div style="margin-top:8px;display:flex;gap:8px;align-items:center"><button class="btn btn-ghost btn-sm" data-act="save-note" data-id="'+p.id+'">Save note</button><span class="kbd-hint">Prototype only — changes reset on refresh</span></div>';
+        } else {
+          h += '<div class="note-box">'+esc(p.note)+'</div>';
+        }
+
+        h += '</div>';
       }
-      h += '</div>';
 
       /* activity */
       h += '<div class="panel-sec"><h3 style="font-size:11px;letter-spacing:.12em;color:var(--muted);margin:0 0 8px">ACTIVITY</h3>';
