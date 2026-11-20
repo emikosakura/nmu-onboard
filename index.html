@@ -896,8 +896,7 @@
       h += '<div class="side-label">WORKSPACE</div>';
       if (r.can.mywork) h += navItem("mywork","briefcase","My Work", null, myOpenCount()||null);
       h += navItem("projects","grid","All Projects", projects.length, null);
-      if (r.can.reminders) h += navItem("reminders","bell","Reminders", overdueCount()||null, null);
-      h += navItem("history","hist","Project History", null, null);
+      if (state.role === "pm") h += navItem("reminders","bell","Reminders", overdueCount()||null, null);      h += navItem("history","hist","Project History", null, null);
       if (r.can.admin) h += navItem("admin","gear","Admin", null, null);
       h += '<div class="side-label">PROJECTS</div><div class="side-projects">';
       projects.slice(0,6).forEach(function(p){
@@ -922,8 +921,7 @@
       mt += '<div class="mobile-nav">';
       if (r.can.mywork) mt += '<button data-act="nav" data-view="mywork" class="'+(state.view==="mywork"?"active":"")+'">My Work</button>';
       mt += '<button data-act="nav" data-view="projects" class="'+(state.view==="projects"?"active":"")+'">All Projects</button>';
-      if (r.can.reminders) mt += '<button data-act="nav" data-view="reminders" class="'+(state.view==="reminders"?"active":"")+'">Reminders</button>';
-      mt += '<button data-act="nav" data-view="history" class="'+(state.view==="history"?"active":"")+'">History</button>';
+      if (state.role === "pm") mt += '<button data-act="nav" data-view="reminders" class="'+(state.view==="reminders"?"active":"")+'">Reminders</button>';      mt += '<button data-act="nav" data-view="history" class="'+(state.view==="history"?"active":"")+'">History</button>';
       mt += '<button data-act="nav" data-view="assumptions" class="'+(state.view==="assumptions"?"active":"")+'">Assumptions</button>';
       if (r.can.admin) mt += '<button data-act="nav" data-view="admin" class="'+(state.view==="admin"?"active":"")+'">Admin</button>';
       mt += '</div>';
