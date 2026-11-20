@@ -938,9 +938,10 @@
         availableRoles.forEach(function(roleName){
           h += '<option value="'+esc(roleName)+'">'+esc(roleName)+'</option>';
         });
-        h += '</select><select id="ntStage">';
-        STAGES.forEach(function(s){ h += '<option '+(s===projStage(p)?"selected":"")+'>'+s+'</option>'; });
-        h += '</select><div style="display:flex;gap:8px"><button class="btn btn-teal btn-sm" data-act="add-task" data-id="'+p.id+'">Add task</button><button class="btn btn-ghost btn-sm" data-act="toggle-add-task">Cancel</button></div></div>';
+        h += '</select>';
+        h += '<label for="ntDue" style="font-size:12px;font-weight:600;">Due Date</label>';
+        h += '<input type="date" id="ntDue" class="select">';
+        h += '<div style="display:flex;gap:8px"><button class="btn btn-teal btn-sm" data-act="add-task" data-id="'+p.id+'">Add task</button><button class="btn btn-ghost btn-sm" data-act="toggle-add-task">Cancel</button></div></div>';
       }
       
       var filteredTasks = p.tasks.filter(function(t) {
@@ -1547,9 +1548,14 @@
         }
 
         var who = document.getElementById("ntWho").value;
-        var stage = document.getElementById("ntStage").value;
+        var due = document.getElementById("ntDue").value;
 
-        var nt = T(title, stage, "sam", iso(addDays(TODAY, 5)), "Medium", false);
+        if (!due) {
+          toast("Please select a due date");
+          return;
+        }
+
+        var nt = T(title, projStage(p), "sam", due, "Medium", false);
 
         nt.assignedRoles = [who];
 
