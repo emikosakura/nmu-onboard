@@ -1001,7 +1001,9 @@
       var mine = allTasks().filter(function(x){
         return (x.t.assignedRoles || []).includes(myRole);
       });
-      mine.sort(function(a,b){ if (a.t.done!==b.t.done) return a.t.done?1:-1; return a.t.due<b.t.due?-1:1; });
+      mine.sort(function(a,b){
+        return (a.t.due || "").localeCompare(b.t.due || "");
+      });
       var open = mine.filter(function(x){return !x.t.done});
       var dueWeek = open.filter(function(x){
         var days = daysBetween(TODAY, d(x.t.due));
@@ -1044,7 +1046,7 @@
         h += '<td><input type="checkbox" class="cbx" data-act="toggle-task" data-pid="'+x.p.id+'" data-tid="'+t.id+'" '+(t.done?"checked":"")+' aria-label="'+esc(t.title)+'"></td>';
         h += '<td><span class="pname" style="font-size:14px;'+(t.done?"color:var(--muted);text-decoration:line-through;font-weight:500":"")+'">'+esc(t.title)+'</span></td>';
         h += '<td style="color:var(--ink-2)">'+esc(x.p.name)+'</td>';
-        h += '<td style="white-space:nowrap">'+fmtFull(d(t.due))+'</td><td>'+stPill+'</td></tr>';
+        h += '<td style="white-space:nowrap">'+fmtFull(d(t.due))+'</td><td style="width:150px;min-width:150px;white-space:nowrap;">'+stPill+'</td></tr>';
       });
       h += '</tbody></table></div></div>';
       h += sel ? renderTaskPanel(sel.p, sel.t) : '<div class="card panel"><p style="color:var(--muted)">Select a task to see its detail.</p></div>';
