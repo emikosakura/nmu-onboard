@@ -363,6 +363,30 @@
         .prog{min-width:92px}
         .pname{font-size:13.5px}
       }
+
+      .task-edit-btn {
+        background: transparent;
+        border: none;
+        padding: 5px;
+        color: #2c3185;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        font-size: 19px;
+        line-height: 1;
+      }
+
+      .task-edit-btn:hover {
+        color: #3dc0ef;
+      }
+
+      .task-edit-btn svg {
+        width: 16px;
+        height: 16px;
+        stroke: currentColor;
+      }
     </style>
   </head>
   <body>
@@ -1011,7 +1035,24 @@
           h += '<span>Unassigned</span>';
         }
 
-        h += '</span></div>';
+        h += '</span>';
+
+        // Only Program Managers can edit task details
+        if (state.role === "pm") {
+          h += '<button type="button" class="task-edit-btn" ' +
+            'data-act="edit-task" ' +
+            'data-pid="' + p.id + '" ' +
+            'data-tid="' + t.id + '" ' +
+            'title="Edit task" aria-label="Edit task">' +
+            '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+            '<path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>' +
+            '<path d="M16 5l3 3"/>' +
+            '<path d="M21 3a2.1 2.1 0 0 0-3 0L9 12l-1 4 4-1 9-9a2.1 2.1 0 0 0 0-3z"/>' +
+            '</svg>' +
+            '</button>';
+        }
+
+        h += '</div>';
       });
       if (state.role==="member") h += '<p class="kbd-hint" style="margin:10px 0 0">You can check off tasks assigned to you. Others are owned by teammates.</p>';
       h += '</div>';
@@ -1130,7 +1171,6 @@
       h += '</div></div>';
       h += '<div style="display:flex;gap:10px;margin-top:22px;flex-wrap:wrap">';
       var sent = state.sentReminders[p.id+":"+t.id];
-      h += '<button class="btn btn-teal" data-act="remind" data-pid="'+p.id+'" data-tid="'+t.id+'" '+(sent?"disabled":"")+'>'+icon("mail",15)+(sent?" Reminder sent":" Send email reminder")+'</button>';
       if (role().can.editAll){
         h += '<button class="btn btn-ghost" data-act="reassign" data-pid="'+p.id+'" data-tid="'+t.id+'">Reassign</button>';
       }
