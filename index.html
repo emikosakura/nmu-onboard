@@ -208,7 +208,7 @@
       .comment-add input{flex:1;border:1px solid var(--line);border-radius:9px;padding:9px 12px;font-size:13px;outline:none}
       .comment-add input:focus{border-color:var(--teal)}
 
-      /* ---------- modal (role picker + wizard) ---------- */
+      /* ---------- modal (role picker) ---------- */
       .overlay{position:fixed;inset:0;background:rgba(7,25,43,.62);backdrop-filter:blur(3px);z-index:100;display:flex;align-items:center;justify-content:center;padding:20px}
       .overlay.hidden{display:none}
       .modal{background:#fff;border-radius:16px;max-width:860px;width:100%;max-height:92vh;overflow-y:auto;box-shadow:0 24px 70px rgba(0,0,0,.35)}
@@ -235,6 +235,16 @@
       .wiz-step .sep{width:26px;height:2px;background:var(--line);margin:0 10px;border-radius:2px}
       .wiz-body{padding:18px 30px 8px}
       .wiz-foot{padding:16px 30px 24px;display:flex;gap:10px;justify-content:space-between;align-items:center}
+      .wiz-page{overflow:hidden}
+      .wiz-page .wiz-steps{padding:22px 28px 6px;align-items:center}
+      .wiz-page .wiz-body{padding:10px 28px 18px}
+      .wiz-page .wiz-foot{padding:16px 28px 22px;border-top:1px solid var(--line-2);background:#fbfcfe}
+      .wiz-page .profile-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+      .wiz-page .review-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+      .wiz-back{margin-bottom:12px}
+      .wiz-narrow{max-width:760px}
+      .wiz-sep{flex:1;max-width:72px;height:2px;background:var(--line);margin:0 12px;border-radius:2px;align-self:center}
+      .wiz-split{display:grid;grid-template-columns:minmax(280px,.85fr) minmax(0,1.35fr);gap:20px;align-items:start}
       .field{margin-bottom:16px}
       .field label{display:block;font-weight:600;font-size:13px;margin-bottom:6px;color:var(--navy)}
       .field .hint{font-size:12px;color:var(--muted);margin-top:5px;line-height:1.5}
@@ -315,6 +325,8 @@
         .split{grid-template-columns:1fr}
         .panel{position:static;max-height:none}
         .kpis{grid-template-columns:repeat(2,1fr)}
+        .wiz-page .profile-grid,.wiz-page .review-grid{grid-template-columns:1fr 1fr}
+        .wiz-split{grid-template-columns:1fr}
       }
       @media (max-width:860px){
         .sidebar{display:none}
@@ -327,8 +339,9 @@
         .proto-banner{padding:8px 14px}
         .role-grid{grid-template-columns:1fr}
         .assume-grid{grid-template-columns:1fr}
-        .profile-grid{grid-template-columns:1fr}
+        .profile-grid,.wiz-page .profile-grid,.wiz-page .review-grid{grid-template-columns:1fr}
         .field-row{grid-template-columns:1fr}
+        .wiz-page .wiz-steps,.wiz-page .wiz-body,.wiz-page .wiz-foot{padding-left:16px;padding-right:16px}
         .modal.pad{padding:24px 20px}
         .wiz-body,.wiz-head,.wiz-steps,.wiz-foot{padding-left:18px;padding-right:18px}
         .hide-m{display:none}
@@ -376,13 +389,6 @@
           <span style="margin-left:auto" id="bannerRole"></span>
         </div>
         <div class="content" id="content"></div>
-      </div>
-    </div>
-
-    <!-- ======== WIZARD ======== -->
-    <div class="overlay hidden" id="wizardOverlay">
-      <div class="modal" role="dialog" aria-modal="true" aria-label="New project wizard" style="max-width:760px">
-        <div id="wizardRoot"></div>
       </div>
     </div>
 
@@ -721,8 +727,21 @@
 
       return PEOPLE[role().person];
     }
-    function canToggle(t){ if(!state.role) return false; if (role().can.editAll) return true; if (state.role==="member") return t.who===role().person; return false; }
 
+    function canToggle(t){
+      if (!state.role) return false;
+
+      // Program Managers can update all tasks
+      if (role().can.editAll) return true;
+
+      // Team Members can update tasks assigned to their Airtable role
+      if (state.role === "member") {
+        return (t.assignedRoles || []).includes(state.selectedAirtableRole);
+      }
+
+      // Host Partners cannot update tasks
+      return false;
+    }
     /* ---------- tiny DOM helpers ---------- */
     function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]}); }
     function avatar(p, cls){ return '<span class="avatar '+(cls||"")+'" style="background:'+p.color+'" title="'+esc(p.name)+'">'+p.initials+'</span>'; }
@@ -1220,6 +1239,7 @@
     function renderMain(rerenderSidebar){
       if (rerenderSidebar!==false) renderSidebar();
       var c = document.getElementById("content"), h = "";
+      if (state.view==="new-project"){ renderWizard(); return; }
       if (state.view==="projects") h = renderProjects();
       else if (state.view==="project-detail") h = renderProjectDetail();
       else if (state.view==="mywork") h = renderMyWork();
@@ -1250,10 +1270,12 @@
     var wiz = null;
     function openWizard(){
       wiz = {step:1, name:"", cohort:"Winter 2026 cohort", owner:"sam", profile:"community", launch:"2026-12-18"};
-      document.getElementById("wizardOverlay").classList.remove("hidden");
-      renderWizard();
+      go("new-project");
     }
-    function closeWizard(){ document.getElementById("wizardOverlay").classList.add("hidden"); wiz=null; }
+    function closeWizard(){
+      wiz = null;
+      if (state.view==="new-project") go("projects");
+    }
     function wizCompute(){
       var wins = stageWindows(wiz.profile, wiz.launch);
       var rows = [], tasks = [];
@@ -1267,25 +1289,29 @@
       return {wins:wins, tasks:tasks};
     }
     function renderWizard(){
-      var root = document.getElementById("wizardRoot");
+      var root = document.getElementById("content");
+      if (!wiz){ root.innerHTML = ""; return; }
       var steps = ["Project details","Site-type template","Launch date & timeline","Review & create"];
-      var h = '<div class="wiz-head"><div><h2 style="font-size:21px">New Project</h2><p class="lede" style="margin-top:4px">A launch, generated from a template — not a blank 150-row spreadsheet.</p></div><button class="x-btn" data-act="wiz-close" style="margin-left:auto" aria-label="Close wizard">✕</button></div>';
-      h += '<div class="wiz-steps">';
+      var h = '<div class="wiz-back"><button class="link-btn" data-act="wiz-close">← All Projects</button></div>';
+      h += '<div class="page-head"><div><h1>New Project</h1><p class="sub">A launch, generated from a template — not a blank 150-row spreadsheet.</p></div></div>';
+      h += '<div class="card wiz-page"><div class="wiz-steps">';
       steps.forEach(function(s,i){
         var n=i+1, cls = wiz.step===n?"on":(wiz.step>n?"done":"");
         h += '<span class="wiz-step '+cls+'"><span class="n">'+(wiz.step>n?"✓":n)+'</span>'+s+'</span>';
-        if (n<4) h += '<span class="sep" style="width:26px;height:2px;background:var(--line);margin:0 10px;border-radius:2px;align-self:center"></span>';
+        if (n<4) h += '<span class="wiz-sep"></span>';
       });
       h += '</div><div class="wiz-body">';
       h += '<div class="err" id="wizErr"></div>';
 
       if (wiz.step===1){
+        h += '<div class="wiz-narrow">';
         h += '<div class="field"><label for="wzName">Project / site name</label><input type="text" id="wzName" placeholder="e.g. Green Lake Community Pool" value="'+esc(wiz.name)+'"></div>';
         h += '<div class="field-row"><div class="field"><label for="wzCohort">Cohort</label><select id="wzCohort">';
         ["Fall 2026 cohort","Winter 2026 cohort","Spring 2027 cohort","Summer 2027 cohort"].forEach(function(c){ h += '<option '+(wiz.cohort===c?"selected":"")+'>'+c+'</option>'; });
         h += '</select></div><div class="field"><label for="wzOwner">Project owner</label><select id="wzOwner">';
         ["sam","marcus","priya","elena","dana"].forEach(function(k){ h += '<option value="'+k+'" '+(wiz.owner===k?"selected":"")+'>'+PEOPLE[k].name+'</option>'; });
         h += '</select><div class="hint">Tasks are generated for the owner\'s <b>role</b>, so the project survives staff changes. <span class="assume-badge">Assumption · roles, not people</span></div></div></div>';
+        h += '</div>';
       }
       if (wiz.step===2){
         h += '<p style="margin:0 0 14px;color:var(--ink-2);line-height:1.6">Pick the profile that matches this site. Its stage durations drive the whole timeline. <span class="assume-badge">Assumption · durations are staff-interview estimates</span></p>';
@@ -1298,15 +1324,16 @@
       }
       if (wiz.step===3){
         var calc = wizCompute();
-        h += '<div class="field" style="max-width:280px"><label for="wzLaunch">Launch date (first day of programming)</label><input type="date" id="wzLaunch" value="'+wiz.launch+'"></div>';
+        h += '<div class="field" style="max-width:320px"><label for="wzLaunch">Launch date (first day of programming)</label><input type="date" id="wzLaunch" value="'+wiz.launch+'"></div>';
         h += '<div class="banner-note" style="margin-bottom:12px">'+icon("trend",17)+'<div><b>This is the part Asana can\'t do:</b> instead of counting forward from today, the Hub counts <b>backward from launch day</b> — so every stage and task lands on the date it actually has to happen.</div></div>';
-        h += '<table class="calc-table"><thead><tr><th>Stage</th><th>Starts</th><th>Ends</th><th>Duration</th></tr></thead><tbody>';
+        h += '<div class="wiz-split">';
+        h += '<div><table class="calc-table"><thead><tr><th>Stage</th><th>Starts</th><th>Ends</th><th>Duration</th></tr></thead><tbody>';
         STAGES.forEach(function(s){ var w = calc.wins[s]; h += '<tr><td style="font-weight:700;color:var(--navy)">'+s+'</td><td>'+fmtYr(d(w.start))+'</td><td>'+fmtYr(d(w.end))+'</td><td>'+w.days+' days</td></tr>'; });
-        h += '</tbody></table>';
-        h += '<h4 style="margin:18px 0 4px;color:var(--navy);font-size:13.5px">Generated tasks &amp; due dates ('+calc.tasks.length+')</h4>';
+        h += '</tbody></table></div>';
+        h += '<div><h4 style="margin:8px 0 4px;color:var(--navy);font-size:13.5px">Generated tasks &amp; due dates ('+calc.tasks.length+')</h4>';
         h += '<table class="calc-table"><thead><tr><th>Task</th><th>Stage</th><th>Due</th></tr></thead><tbody>';
         calc.tasks.forEach(function(t){ h += '<tr><td>'+esc(t.title)+'</td><td><span class="stage-tag">'+t.stage+'</span></td><td style="white-space:nowrap;font-weight:600">'+fmtYr(d(t.due))+'</td></tr>'; });
-        h += '</tbody></table>';
+        h += '</tbody></table></div></div>';
       }
       if (wiz.step===4){
         var calc2 = wizCompute(), pr2 = PROFILES[wiz.profile];
@@ -1327,7 +1354,7 @@
       h += '<div>';
       if (wiz.step<4) h += '<button class="btn btn-teal" data-act="wiz-next">Continue →</button>';
       else h += '<button class="btn btn-teal" data-act="wiz-create">Create project</button>';
-      h += '</div></div>';
+      h += '</div></div></div>';
       root.innerHTML = h;
       /* wire step inputs */
       var nm = document.getElementById("wzName"); if (nm) nm.addEventListener("input", function(){ wiz.name = nm.value; });
@@ -1358,7 +1385,7 @@
         tasks:tasks });
       projects.unshift(np);
       state.selectedProject = np.id;
-      closeWizard();
+      wiz = null;
       go("projects");
       toast("Project created — "+np.name, tasks.length+" tasks generated · work starts "+fmt(d(calc.wins["Intake"].start))+" · synced to Airtable (demo)");
     }
@@ -1651,14 +1678,14 @@
       if (act==="wizard"){ openWizard(); return; }
       if (act==="wiz-close"){ closeWizard(); return; }
       if (act==="wiz-profile"){ wiz.profile = el.dataset.k; renderWizard(); return; }
-      if (act==="wiz-back"){ wiz.step--; renderWizard(); return; }
+      if (act==="wiz-back"){ wiz.step--; renderWizard(); window.scrollTo({top:0}); return; }
       if (act==="wiz-next"){
         if (wiz.step===1){
           var nm2 = document.getElementById("wzName");
           if (nm2) wiz.name = nm2.value;
           if (!wiz.name.trim()){ wizError("Give the project a name to continue — it's how the site will appear everywhere in the Hub."); return; }
         }
-        wiz.step++; renderWizard(); return;
+        wiz.step++; renderWizard(); window.scrollTo({top:0}); return;
       }
       if (act==="wiz-create"){ createProject(); return; }
       /* demo guide */
@@ -1691,14 +1718,26 @@
         if (st.length && st.some(function(x){return !x.done}) && p.actual[s] && s!=="Complete") { /* keep historical actuals */ }
       });
       logActivity(p, (t.done?"completed":"reopened")+" the task “"+t.title+"”");
+
+      // Save the current scroll position
+      var scrollY = window.scrollY;
+
+      // Remove focus from the checkbox before rebuilding the page
+      el.blur();
+
       render();
+
+      // Restore the previous scroll position
+      window.scrollTo(0, scrollY);
+
       if (projComplete(p)) toast(p.name+" is complete", "All tasks done — handoff archived");
+      
       else toast(t.done ? "Task completed" : "Task reopened", p.name+" is now at "+projProgress(p)+"% · stage: "+projStage(p));
     });
 
     document.getElementById("scrim").addEventListener("click", closeGuide);
     document.addEventListener("keydown", function(ev){
-      if (ev.key==="Escape"){ closeGuide(); if (wiz) closeWizard(); }
+      if (ev.key==="Escape"){ closeGuide(); if (state.view==="new-project") closeWizard(); }
     });
 
 
