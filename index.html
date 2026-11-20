@@ -340,6 +340,7 @@
     </style>
   </head>
   <body>
+    
     <!-- ======== ROLE PICKER ======== -->
     <div class="overlay" id="roleOverlay">
       <div class="modal pad" role="dialog" aria-modal="true" aria-label="Choose a role">
@@ -349,11 +350,20 @@
             <h2>Welcome to NMU OnBoard</h2>
           </div>
         </div>
-        <p class="lede">The onboarding management system for <b>No More Under</b> — every partner-site launch, tracked from intake to handoff. Pick a role to enter the demo. Permissions are real: each role sees and can do different things, and you can switch anytime from the sidebar.</p>
+        <p class="lede">
+          The onboarding management platform for <b>No More Under</b>.
+          Select a role below to explore how NMU staff can view projects,
+          track assigned tasks, and monitor onboarding progress.
+        </p>
         <div class="role-grid" id="roleGrid"></div>
-        <p class="kbd-hint" style="margin-top:18px">Interactive prototype — Connected to Airtable, but also contains some demo data.</p>
+        <p class="kbd-hint" style="margin-top:18px">
+          Demo mode: Roles can be selected for testing purposes.
+          The platform currently retrieves live data from Airtable,
+          but changes made in the interface are not saved back to Airtable.
+        </p>
       </div>
     </div>
+
 
     <!-- ======== APP SHELL ======== -->
     <div class="layout">
@@ -694,6 +704,7 @@
     /* ---------- app state ---------- */
     var state = {
       role:null, view:"projects",
+      selectedAirtableRole:"Program Manager",
       selectedProject:"lakeside", selectedTask:null,
       statusFilter:"All statuses", search:"", myFilter:"All",
       histProject:"northgate", sentReminders:{}, lastSync:"Nov 3, 8:42 AM",
@@ -986,7 +997,7 @@
        RENDER — My Work
        ================================================================ */
     function renderMyWork(){
-      var myRole = "Program Manager";
+      var myRole = state.selectedAirtableRole;
       var mine = allTasks().filter(function(x){
         return (x.t.assignedRoles || []).includes(myRole);
       });
@@ -1371,15 +1382,53 @@
     /* ================================================================
        ROLE PICKER
        ================================================================ */
+    
+    
     function renderRolePicker(){
       var g = document.getElementById("roleGrid");
-      g.innerHTML = ["pm","member","viewer"].map(function(k){
-        var r = ROLES[k], p = PEOPLE[r.person];
-        return '<button class="role-card" data-act="pick-role" data-role="'+k+'">'+avatar(p,"lg")+'<b>'+esc(p.name)+'</b><div class="r-role">'+esc(r.label)+'</div><p>'+esc(r.blurb)+'</p><div class="enter">Enter as '+esc(p.name.split(" ")[0])+' →</div></button>';
-      }).join("");
+
+      // Collect unique roles from Airtable tasks
+      var availableRoles = [...new Set(
+        allTasks().flatMap(function(x){
+          return x.t.assignedRoles || [];
+        })
+      )].sort();
+
+      // Manager card
+      var h = '<button class="role-card" data-act="pick-role" data-role="pm">' +
+        '<b>Program Manager</b>' +
+        '<div class="r-role">Management access</div>' +
+        '<p>View all projects and oversee onboarding tasks.</p>' +
+        '<div class="enter">Enter as Manager →</div>' +
+        '</button>';
+
+      // Staff cards generated from Airtable roles
+      availableRoles.forEach(function(roleName){
+        h += '<button class="role-card" data-act="pick-role" data-role="member" data-airtable-role="' + esc(roleName) + '">' +
+          '<b>' + esc(roleName) + '</b>' +
+          '<div class="r-role">NMU Staff</div>' +
+          '<p>View tasks assigned to this role.</p>' +
+          '<div class="enter">Enter as ' + esc(roleName) + ' →</div>' +
+          '</button>';
+      });
+
+      // Viewer card
+      h += '<button class="role-card" data-act="pick-role" data-role="viewer">' +
+        '<b>Host Partner</b>' +
+        '<div class="r-role">Viewer access</div>' +
+        '<p>View onboarding project information.</p>' +
+        '<div class="enter">Enter as Viewer →</div>' +
+        '</button>';
+
+      g.innerHTML = h;
     }
-    function setRole(k, silent){
+
+
+    function setRole(k, silent, airtableRole){
       state.role = k;
+      if (airtableRole) {
+        state.selectedAirtableRole = airtableRole;
+      }
       var r = role();
       state.view = r.can.mywork && k==="member" ? "mywork" : "projects";
       if (!r.can.mywork && state.view==="mywork") state.view="projects";
@@ -1401,7 +1450,10 @@
 
       if (act==="toggle-task"){ /* handled on change */ return; }
 
-      if (act==="pick-role"){ setRole(el.dataset.role); return; }
+      if (act==="pick-role"){
+        setRole(el.dataset.role, false, el.dataset.airtableRole);
+        return;
+      }
       if (act==="switch-role"){ renderRolePicker(); document.getElementById("roleOverlay").classList.remove("hidden"); return; }
       if (act==="nav"){ go(el.dataset.view); return; }
       if (act==="back-projects"){
@@ -1698,11 +1750,11 @@
 
           state.selectedProject = projects[0].id;
 
+          renderRolePicker(); // Refresh role cards after Airtable loads
           render();
         }
       }
     });
-
 
     /* ---------- boot ---------- */
     renderRolePicker();
