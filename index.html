@@ -1383,45 +1383,70 @@
        ROLE PICKER
        ================================================================ */
     
+
     
-    function renderRolePicker(){
+    function showStaffRoles(){
       var g = document.getElementById("roleGrid");
 
-      // Collect unique roles from Airtable tasks
+      // Get unique roles from Airtable tasks
       var availableRoles = [...new Set(
         allTasks().flatMap(function(x){
           return x.t.assignedRoles || [];
         })
       )].sort();
 
-      // Manager card
-      var h = '<button class="role-card" data-act="pick-role" data-role="pm">' +
+      var h = '<div style="width:100%;grid-column:1/-1;">' +
+        '<button data-act="back-to-roles" style="margin-bottom:16px;">← Back</button>' +
+        '<h3 style="margin-bottom:8px;">Select your NMU role</h3>' +
+        '<p style="margin-bottom:16px;color:#718096;">Choose the role whose assigned tasks you want to view.</p>' +
+        '<select id="staffRoleSelect" style="width:100%;padding:12px;border:1px solid #dbe5ee;border-radius:8px;font-size:15px;">';
+
+      availableRoles.forEach(function(roleName){
+        h += '<option value="' + esc(roleName) + '">' + esc(roleName) + '</option>';
+      });
+
+      h += '</select>' +
+        '<button class="role-card" data-act="enter-staff-role" style="margin-top:16px;width:100%;">' +
+        '<b>Continue →</b>' +
+        '</button>' +
+        '</div>';
+
+      g.innerHTML = h;
+    }
+
+    
+    function renderRolePicker(){
+      var g = document.getElementById("roleGrid");
+
+      var h = '';
+
+      // Program Manager
+      h += '<button class="role-card" data-act="pick-role" data-role="pm">' +
         '<b>Program Manager</b>' +
-        '<div class="r-role">Management access</div>' +
+        '<div class="r-role">Management Access</div>' +
         '<p>View all projects and oversee onboarding tasks.</p>' +
         '<div class="enter">Enter as Manager →</div>' +
         '</button>';
 
-      // Staff cards generated from Airtable roles
-      availableRoles.forEach(function(roleName){
-        h += '<button class="role-card" data-act="pick-role" data-role="member" data-airtable-role="' + esc(roleName) + '">' +
-          '<b>' + esc(roleName) + '</b>' +
-          '<div class="r-role">NMU Staff</div>' +
-          '<p>View tasks assigned to this role.</p>' +
-          '<div class="enter">Enter as ' + esc(roleName) + ' →</div>' +
-          '</button>';
-      });
+      // Team Member
+      h += '<button class="role-card" data-act="show-staff-roles">' +
+        '<b>Team Member</b>' +
+        '<div class="r-role">Staff Access</div>' +
+        '<p>View tasks assigned to your NMU role.</p>' +
+        '<div class="enter">Select your role →</div>' +
+        '</button>';
 
-      // Viewer card
+      // Host Partner
       h += '<button class="role-card" data-act="pick-role" data-role="viewer">' +
         '<b>Host Partner</b>' +
-        '<div class="r-role">Viewer access</div>' +
+        '<div class="r-role">Viewer Access</div>' +
         '<p>View onboarding project information.</p>' +
         '<div class="enter">Enter as Viewer →</div>' +
         '</button>';
 
       g.innerHTML = h;
     }
+
 
 
     function setRole(k, silent, airtableRole){
@@ -1449,6 +1474,22 @@
       var act = el.dataset.act;
 
       if (act==="toggle-task"){ /* handled on change */ return; }
+
+      if (act==="show-staff-roles"){
+        showStaffRoles();
+        return;
+      }
+
+      if (act==="back-to-roles"){
+        renderRolePicker();
+        return;
+      }
+
+      if (act==="enter-staff-role"){
+        var selectedRole = document.getElementById("staffRoleSelect").value;
+        setRole("member", false, selectedRole);
+        return;
+      }
 
       if (act==="pick-role"){
         setRole(el.dataset.role, false, el.dataset.airtableRole);
