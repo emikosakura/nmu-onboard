@@ -38,7 +38,20 @@
       /* ---------- sidebar ---------- */
       .sidebar{flex:0 0 264px;width:264px;background:var(--navy);color:#dbe7f2;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;z-index:40}
       .brand{display:flex;align-items:center;gap:11px;padding:20px 20px 16px}
-      .brand-mark{width:38px;height:38px;border-radius:9px;background:var(--teal);color:#fff;font-weight:800;font-size:19px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+      .brand-mark {
+        width: 42px;
+        height: 42px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: 0 0 auto;
+      }
+
+      .brand-mark img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
       .brand-name{color:#fff;font-weight:700;font-size:16.5px;line-height:1.15}
       .brand-sub{font-size:10px;letter-spacing:.18em;color:#8fb0cc;font-weight:600;margin-top:2px}
       .side-search{margin:2px 16px 14px;position:relative}
@@ -358,7 +371,9 @@
     <div class="overlay" id="roleOverlay">
       <div class="modal pad" role="dialog" aria-modal="true" aria-label="Choose a role">
         <div style="display:flex;align-items:center;gap:11px">
-          <div class="brand-mark">N</div>
+          <div class="brand-mark">
+            <img src="images/nmu-logo.png" alt="NMU Logo">
+          </div>
           <div>
             <h2>Welcome to NMU OnBoard</h2>
           </div>
@@ -800,8 +815,7 @@
     function renderSidebar(){
       var r = role(), m = me();
       var h = '';
-      h += '<div class="brand"><div class="brand-mark">N</div><div><div class="brand-name">NMU OnBoard</div><div class="brand-sub">ONBOARDING</div></div></div>';
-      h += '<div class="side-search">'+icon("search",15)+'<input id="sideSearch" type="text" placeholder="Search projects, tasks…" value="'+esc(state.search)+'" aria-label="Search projects and tasks"></div>';
+      h += '<div class="brand"><div class="brand-mark"><img src="images/nmu-logo.png" alt="NMU Logo"></div><div><div class="brand-name">NMU OnBoard</div><div class="brand-sub">ONBOARDING</div></div></div>';      h += '<div class="side-search">'+icon("search",15)+'<input id="sideSearch" type="text" placeholder="Search projects, tasks…" value="'+esc(state.search)+'" aria-label="Search projects and tasks"></div>';
       h += '<div class="side-label">WORKSPACE</div>';
       if (r.can.mywork) h += navItem("mywork","briefcase","My Work", null, myOpenCount()||null);
       h += navItem("projects","grid","All Projects", projects.length, null);
@@ -1267,15 +1281,27 @@
     /* ================================================================
        WIZARD
        ================================================================ */
+    
     var wiz = null;
+
     function openWizard(){
-      wiz = {step:1, name:"", cohort:"Winter 2026 cohort", owner:"sam", profile:"community", launch:"2026-12-18"};
+      wiz = {
+        step: 1,
+        name: "",
+        programType: "",
+        cohort: "Winter 2026 cohort",
+        owner: "sam",
+        profile: "community",
+        launch: "2026-12-18"
+      };
       go("new-project");
     }
+
     function closeWizard(){
       wiz = null;
       if (state.view==="new-project") go("projects");
     }
+
     function wizCompute(){
       var wins = stageWindows(wiz.profile, wiz.launch);
       var rows = [], tasks = [];
@@ -1288,107 +1314,209 @@
       });
       return {wins:wins, tasks:tasks};
     }
+
     function renderWizard(){
       var root = document.getElementById("content");
       if (!wiz){ root.innerHTML = ""; return; }
+
       var steps = ["Project details","Site-type template","Launch date & timeline","Review & create"];
       var h = '<div class="wiz-back"><button class="link-btn" data-act="wiz-close">← All Projects</button></div>';
       h += '<div class="page-head"><div><h1>New Project</h1><p class="sub">A launch, generated from a template — not a blank 150-row spreadsheet.</p></div></div>';
       h += '<div class="card wiz-page"><div class="wiz-steps">';
+
       steps.forEach(function(s,i){
         var n=i+1, cls = wiz.step===n?"on":(wiz.step>n?"done":"");
         h += '<span class="wiz-step '+cls+'"><span class="n">'+(wiz.step>n?"✓":n)+'</span>'+s+'</span>';
         if (n<4) h += '<span class="wiz-sep"></span>';
       });
+
       h += '</div><div class="wiz-body">';
       h += '<div class="err" id="wizErr"></div>';
 
       if (wiz.step===1){
         h += '<div class="wiz-narrow">';
+
+        // NEW: Program Type
+        h += '<div class="field">';
+        h += '<label for="wzProgramType">Program Type *</label>';
+        h += '<select id="wzProgramType">';
+        h += '<option value="">Select a program type</option>';
+        ["Swim Safely Series","Learn to Swim"].forEach(function(p){
+          h += '<option value="'+p+'" '+(wiz.programType===p?"selected":"")+'>'+p+'</option>';
+        });
+        h += '</select>';
+        h += '<div class="hint">Select the NMU program this project belongs to.</div>';
+        h += '</div>';
+
         h += '<div class="field"><label for="wzName">Project / site name</label><input type="text" id="wzName" placeholder="e.g. Green Lake Community Pool" value="'+esc(wiz.name)+'"></div>';
+
         h += '<div class="field-row"><div class="field"><label for="wzCohort">Cohort</label><select id="wzCohort">';
-        ["Fall 2026 cohort","Winter 2026 cohort","Spring 2027 cohort","Summer 2027 cohort"].forEach(function(c){ h += '<option '+(wiz.cohort===c?"selected":"")+'>'+c+'</option>'; });
+        ["Fall 2026 cohort","Winter 2026 cohort","Spring 2027 cohort","Summer 2027 cohort"].forEach(function(c){
+          h += '<option '+(wiz.cohort===c?"selected":"")+'>'+c+'</option>';
+        });
+
         h += '</select></div><div class="field"><label for="wzOwner">Project owner</label><select id="wzOwner">';
-        ["sam","marcus","priya","elena","dana"].forEach(function(k){ h += '<option value="'+k+'" '+(wiz.owner===k?"selected":"")+'>'+PEOPLE[k].name+'</option>'; });
+        ["sam","marcus","priya","elena","dana"].forEach(function(k){
+          h += '<option value="'+k+'" '+(wiz.owner===k?"selected":"")+'>'+PEOPLE[k].name+'</option>';
+        });
+
         h += '</select><div class="hint">Tasks are generated for the owner\'s <b>role</b>, so the project survives staff changes. <span class="assume-badge">Assumption · roles, not people</span></div></div></div>';
         h += '</div>';
       }
+
       if (wiz.step===2){
         h += '<p style="margin:0 0 14px;color:var(--ink-2);line-height:1.6">Pick the profile that matches this site. Its stage durations drive the whole timeline. <span class="assume-badge">Assumption · durations are staff-interview estimates</span></p>';
         h += '<div class="profile-grid">';
+
         for (var k in PROFILES){
           var pr = PROFILES[k];
           h += '<button class="profile-card '+(wiz.profile===k?"sel":"")+'" data-act="wiz-profile" data-k="'+k+'"><b>'+(wiz.profile===k?"● ":"○ ")+pr.label+'</b><div class="dur">'+STAGES.map(function(s){return s+" "+pr.durations[s]+"d"}).join(" · ")+'</div><div class="total">'+totalDays(k)+'-day runway</div></button>';
         }
+
         h += '</div>';
       }
+
       if (wiz.step===3){
         var calc = wizCompute();
+
         h += '<div class="field" style="max-width:320px"><label for="wzLaunch">Launch date (first day of programming)</label><input type="date" id="wzLaunch" value="'+wiz.launch+'"></div>';
         h += '<div class="banner-note" style="margin-bottom:12px">'+icon("trend",17)+'<div><b>This is the part Asana can\'t do:</b> instead of counting forward from today, the Hub counts <b>backward from launch day</b> — so every stage and task lands on the date it actually has to happen.</div></div>';
         h += '<div class="wiz-split">';
+
         h += '<div><table class="calc-table"><thead><tr><th>Stage</th><th>Starts</th><th>Ends</th><th>Duration</th></tr></thead><tbody>';
-        STAGES.forEach(function(s){ var w = calc.wins[s]; h += '<tr><td style="font-weight:700;color:var(--navy)">'+s+'</td><td>'+fmtYr(d(w.start))+'</td><td>'+fmtYr(d(w.end))+'</td><td>'+w.days+' days</td></tr>'; });
+        STAGES.forEach(function(s){
+          var w = calc.wins[s];
+          h += '<tr><td style="font-weight:700;color:var(--navy)">'+s+'</td><td>'+fmtYr(d(w.start))+'</td><td>'+fmtYr(d(w.end))+'</td><td>'+w.days+' days</td></tr>';
+        });
         h += '</tbody></table></div>';
+
         h += '<div><h4 style="margin:8px 0 4px;color:var(--navy);font-size:13.5px">Generated tasks &amp; due dates ('+calc.tasks.length+')</h4>';
         h += '<table class="calc-table"><thead><tr><th>Task</th><th>Stage</th><th>Due</th></tr></thead><tbody>';
-        calc.tasks.forEach(function(t){ h += '<tr><td>'+esc(t.title)+'</td><td><span class="stage-tag">'+t.stage+'</span></td><td style="white-space:nowrap;font-weight:600">'+fmtYr(d(t.due))+'</td></tr>'; });
+        calc.tasks.forEach(function(t){
+          h += '<tr><td>'+esc(t.title)+'</td><td><span class="stage-tag">'+t.stage+'</span></td><td style="white-space:nowrap;font-weight:600">'+fmtYr(d(t.due))+'</td></tr>';
+        });
         h += '</tbody></table></div></div>';
       }
+
       if (wiz.step===4){
         var calc2 = wizCompute(), pr2 = PROFILES[wiz.profile];
+
         h += '<div class="review-grid">';
         h += '<div><div class="k">PROJECT</div><div class="v">'+esc(wiz.name)+'</div></div>';
+
+        // NEW: Show selected Program Type
+        h += '<div><div class="k">PROGRAM TYPE</div><div class="v">'+esc(wiz.programType)+'</div></div>';
+
         h += '<div><div class="k">COHORT</div><div class="v">'+esc(wiz.cohort)+'</div></div>';
         h += '<div><div class="k">OWNER</div><div class="v">'+esc(PEOPLE[wiz.owner].name)+'</div></div>';
         h += '<div><div class="k">SITE TYPE</div><div class="v">'+esc(pr2.label)+' · '+totalDays(wiz.profile)+'-day runway</div></div>';
         h += '<div><div class="k">LAUNCH DATE</div><div class="v">'+fmtYr(d(wiz.launch))+'</div></div>';
         h += '<div><div class="k">WORK STARTS</div><div class="v">'+fmtYr(d(calc2.wins["Intake"].start))+' (backward-computed)</div></div>';
         h += '<div><div class="k">TASKS GENERATED</div><div class="v">'+calc2.tasks.length+' across '+STAGES.length+' stages</div></div>';
-        h += '<div><div class="k">SYSTEM OF RECORD</div><div class="v">Airtable — syncs on create <span class="assume-badge">Assumption</span></div></div>';
+        h += '<div><div class="k">STORAGE</div><div class="v">Browser memory only <span class="assume-badge">Demo</span></div></div>';
         h += '</div>';
-        h += '<p style="color:var(--ink-2);line-height:1.6;font-size:13.5px">Creating the project adds it to All Projects, generates its task list with the dates above, and puts those tasks in the owner\'s My Work.</p>';
+
+        h += '<p style="color:var(--ink-2);line-height:1.6;font-size:13.5px">Creating the project adds it to All Projects and generates its task list. Changes are not saved to Airtable and reset when the page reloads.</p>';
       }
+
       h += '</div><div class="wiz-foot">';
       h += '<div>'+(wiz.step>1?'<button class="btn btn-ghost" data-act="wiz-back">← Back</button>':'<button class="btn btn-ghost" data-act="wiz-close">Cancel</button>')+'</div>';
       h += '<div>';
+
       if (wiz.step<4) h += '<button class="btn btn-teal" data-act="wiz-next">Continue →</button>';
       else h += '<button class="btn btn-teal" data-act="wiz-create">Create project</button>';
+
       h += '</div></div></div>';
       root.innerHTML = h;
+
       /* wire step inputs */
-      var nm = document.getElementById("wzName"); if (nm) nm.addEventListener("input", function(){ wiz.name = nm.value; });
-      var co = document.getElementById("wzCohort"); if (co) co.addEventListener("change", function(){ wiz.cohort = co.value; });
-      var ow = document.getElementById("wzOwner"); if (ow) ow.addEventListener("change", function(){ wiz.owner = ow.value; });
-      var ln = document.getElementById("wzLaunch"); if (ln) ln.addEventListener("change", function(){ if (ln.value){ wiz.launch = ln.value; renderWizard(); } });
+      var pt = document.getElementById("wzProgramType");
+      if (pt) pt.addEventListener("change", function(){ wiz.programType = pt.value; });
+
+      var nm = document.getElementById("wzName");
+      if (nm) nm.addEventListener("input", function(){ wiz.name = nm.value; });
+
+      var co = document.getElementById("wzCohort");
+      if (co) co.addEventListener("change", function(){ wiz.cohort = co.value; });
+
+      var ow = document.getElementById("wzOwner");
+      if (ow) ow.addEventListener("change", function(){ wiz.owner = ow.value; });
+
+      var ln = document.getElementById("wzLaunch");
+      if (ln) ln.addEventListener("change", function(){
+        if (ln.value){ wiz.launch = ln.value; renderWizard(); }
+      });
     }
+
     function wizError(msg){
       var e = document.getElementById("wizErr");
       e.textContent = msg; e.classList.add("show");
     }
+    
     function createProject(){
       var calc = wizCompute();
-      var others = ["sam","marcus","priya","elena","dana"].filter(function(k){return k!==wiz.owner});
+      var others = ["sam","marcus","priya","elena","dana"].filter(function(k){
+        return k!==wiz.owner;
+      });
+
       var tasks = calc.tasks.map(function(ct, i){
         var who = wiz.owner;
-        if (ct.stage==="Approval" && ct.title.indexOf("sign-off")>-1) who = "dana";
-        else if (i%4===3) who = others[i % others.length];
-        var t = T(ct.title, ct.stage, who, ct.due, ct.stage==="Approval"||ct.stage==="Document Collection" ? "High" : "Medium", false);
+
+        if (ct.stage==="Approval" && ct.title.indexOf("sign-off")>-1){
+          who = "dana";
+        } else if (i%4===3){
+          who = others[i % others.length];
+        }
+
+        var t = T(
+          ct.title,
+          ct.stage,
+          who,
+          ct.due,
+          ct.stage==="Approval"||ct.stage==="Document Collection" ? "High" : "Medium",
+          false
+        );
+
         if (ct.stage==="Intake" && i===0) t.started = true;
         return t;
       });
-      var np = P({ id:"p"+Date.now(), name:wiz.name.trim(), cohort:wiz.cohort, profile:wiz.profile,
-        owner:wiz.owner, launch:wiz.launch, atRisk:false,
-        note:"Created from the "+PROFILES[wiz.profile].label+" template. Timeline backward-computed from the "+fmtYr(d(wiz.launch))+" launch.",
-        docs:[{name:wiz.name.trim()+" — Intake Packet.pdf", meta:"Google Drive · template"}],
-        actual:{}, activity:[{who:role().person, text:"created the project from the "+PROFILES[wiz.profile].label+" template", when:"Just now"}],
-        tasks:tasks });
+
+      var np = P({
+        id: "p"+Date.now(),
+        name: wiz.name.trim(),
+        programType: wiz.programType,
+        cohort: wiz.cohort,
+        profile: wiz.profile,
+        owner: wiz.owner,
+        launch: wiz.launch,
+        atRisk: false,
+        note: "Created from the "+PROFILES[wiz.profile].label+
+              " template. Timeline backward-computed from the "+
+              fmtYr(d(wiz.launch))+" launch.",
+        docs: [{
+          name: wiz.name.trim()+" — Intake Packet.pdf",
+          meta: "Google Drive · template"
+        }],
+        actual: {},
+        activity: [{
+          who: role().person,
+          text: "created the project from the "+PROFILES[wiz.profile].label+" template",
+          when: "Just now"
+        }],
+        tasks: tasks
+      });
+
       projects.unshift(np);
       state.selectedProject = np.id;
       wiz = null;
       go("projects");
-      toast("Project created — "+np.name, tasks.length+" tasks generated · work starts "+fmt(d(calc.wins["Intake"].start))+" · synced to Airtable (demo)");
+
+      toast(
+        "Project created — "+np.name,
+        tasks.length+" demo tasks generated · saved in browser memory only"
+      );
     }
+
 
     /* ================================================================
        DEMO GUIDE DRAWER
@@ -1679,14 +1807,32 @@
       if (act==="wiz-close"){ closeWizard(); return; }
       if (act==="wiz-profile"){ wiz.profile = el.dataset.k; renderWizard(); return; }
       if (act==="wiz-back"){ wiz.step--; renderWizard(); window.scrollTo({top:0}); return; }
+      
       if (act==="wiz-next"){
         if (wiz.step===1){
+          var pt2 = document.getElementById("wzProgramType");
+          if (pt2) wiz.programType = pt2.value;
+
           var nm2 = document.getElementById("wzName");
           if (nm2) wiz.name = nm2.value;
-          if (!wiz.name.trim()){ wizError("Give the project a name to continue — it's how the site will appear everywhere in the Hub."); return; }
+
+          if (!wiz.programType){
+            wizError("Please select a program type to continue.");
+            return;
+          }
+
+          if (!wiz.name.trim()){
+            wizError("Give the project a name to continue — it's how the site will appear everywhere in the Hub.");
+            return;
+          }
         }
-        wiz.step++; renderWizard(); window.scrollTo({top:0}); return;
+
+        wiz.step++;
+        renderWizard();
+        window.scrollTo({top:0});
+        return;
       }
+
       if (act==="wiz-create"){ createProject(); return; }
       /* demo guide */
       if (act==="guide"){ openGuide(); return; }
