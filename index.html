@@ -387,6 +387,59 @@
         height: 16px;
         stroke: currentColor;
       }
+
+      .edit-task-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(10, 37, 64, 0.55);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 9999;
+        padding: 20px;
+      }
+
+      .edit-task-modal {
+        background: white;
+        border-radius: 14px;
+        padding: 28px;
+        width: 100%;
+        max-width: 480px;
+        box-shadow: 0 16px 48px rgba(10, 37, 64, 0.2);
+      }
+
+      .edit-task-modal h2 {
+        margin: 0 0 20px;
+        color: #0a2540;
+        font-size: 21px;
+      }
+
+      .edit-task-modal label {
+        display: block;
+        font-size: 12px;
+        font-weight: 700;
+        color: #42566b;
+        margin: 14px 0 6px;
+      }
+
+      .edit-task-modal input,
+      .edit-task-modal select {
+        width: 100%;
+        padding: 11px 12px;
+        border: 1px solid #e2eaf1;
+        border-radius: 8px;
+        font: inherit;
+        color: #10293f;
+        background: white;
+      }
+
+      .edit-task-actions {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        margin-top: 26px;
+      }
     </style>
   </head>
   <body>
@@ -1682,6 +1735,61 @@
       if (!silent) toast("You're now viewing as "+me().name, r.label+" · permissions updated");
     }
 
+    function openEditTaskModal(p, t) {
+      // Remove any existing popup
+      var existing = document.getElementById("editTaskOverlay");
+      if (existing) existing.remove();
+
+      // Collect the actual roles from this project's tasks
+      var availableRoles = [...new Set(
+        p.tasks.flatMap(function(task) {
+          return task.assignedRoles || [];
+        })
+      )].sort();
+
+      var overlay = document.createElement("div");
+      overlay.id = "editTaskOverlay";
+      overlay.className = "edit-task-overlay";
+
+      overlay.innerHTML =
+        '<div class="edit-task-modal">' +
+          '<h2>Edit Task</h2>' +
+
+          '<label>Task Name</label>' +
+          '<input type="text" id="editTaskTitle" value="' + esc(t.title) + '">' +
+
+          '<label>Assigned Role</label>' +
+          '<select id="editTaskRole">' +
+            availableRoles.map(function(roleName) {
+              return '<option value="' + esc(roleName) + '"' +
+                ((t.assignedRoles || []).includes(roleName) ? ' selected' : '') +
+                '>' + esc(roleName) + '</option>';
+            }).join("") +
+          '</select>' +
+
+          '<label>Due Date</label>' +
+          '<input type="date" id="editTaskDue" value="' + esc(t.due || "") + '">' +
+
+          '<label>Status</label>' +
+          '<select id="editTaskStatus">' +
+            '<option value="todo"' + (!t.done && !t.blocked ? ' selected' : '') + '>To Do</option>' +
+            '<option value="progress">In Progress</option>' +
+            '<option value="blocked"' + (t.blocked ? ' selected' : '') + '>Blocked</option>' +
+            '<option value="done"' + (t.done ? ' selected' : '') + '>Completed</option>' +
+          '</select>' +
+
+          '<div class="edit-task-actions">' +
+            '<button class="btn btn-ghost btn-sm" data-act="delete-edit-task" data-pid="' + p.id + '" data-tid="' + t.id + '">Delete Task</button>' +
+            '<div style="display:flex;gap:8px;">' +
+              '<button class="btn btn-ghost btn-sm" data-act="cancel-edit-task">Cancel</button>' +
+              '<button class="btn btn-teal btn-sm" data-act="save-edit-task" data-pid="' + p.id + '" data-tid="' + t.id + '">Save Changes</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+
+      document.body.appendChild(overlay);
+    }
+
     /* ================================================================
        ACTIONS (event delegation)
        ================================================================ */
@@ -1691,6 +1799,84 @@
       var act = el.dataset.act;
 
       if (act==="toggle-task"){ /* handled on change */ return; }
+
+      if (act === "edit-task") {
+        // Program Manager only
+        if (state.role !== "pm") {
+          toast("Only Program Managers can edit tasks");
+          return;
+        }
+
+        var editProject = findProj(el.dataset.pid);
+        if (!editProject) return;
+
+        var editTask = findTask(editProject, el.dataset.tid);
+        if (!editTask) return;
+
+        openEditTaskModal(editProject, editTask);
+        return;
+      } 
+
+      if (act === "save-edit-task") {
+          // Program Manager only
+          if (state.role !== "pm") {
+            toast("Only Program Managers can edit tasks");
+            return;
+          }
+
+          var p = findProj(el.dataset.pid);
+          if (!p) return;
+
+          var t = findTask(p, el.dataset.tid);
+          if (!t) return;
+
+          // Read the edited values
+          var newTitle = document.getElementById("editTaskTitle").value.trim();
+          var newRole = document.getElementById("editTaskRole").value;
+          var newDue = document.getElementById("editTaskDue").value;
+          var newStatus = document.getElementById("editTaskStatus").value;
+
+          // Validate required fields
+          if (!newTitle) {
+            toast("Task name cannot be empty");
+            return;
+          }
+
+          if (!newDue) {
+            toast("Please select a due date");
+            return;
+          }
+
+          // Update the task in memory
+          t.title = newTitle;
+          t.assignedRoles = [newRole];
+          t.due = newDue;
+
+          // Update task status
+          t.done = (newStatus === "done");
+          t.blocked = (newStatus === "blocked");
+
+          // Preserve In Progress separately
+          t.status = newStatus;
+
+          // Record activity
+          logActivity(p, "updated task: “" + newTitle + "”");
+
+          // Close popup
+          document.getElementById("editTaskOverlay").remove();
+
+          // Refresh the interface
+          render();
+
+          toast("Task updated successfully", "Changes saved in prototype only");
+          return;
+        }
+
+        if (act === "cancel-edit-task") {
+          var overlay = document.getElementById("editTaskOverlay");
+          if (overlay) overlay.remove();
+          return;
+        } 
 
       if (act==="show-staff-roles"){
         showStaffRoles();
