@@ -47,7 +47,7 @@ exports.handler = async function () {
   }
 
   try {
-    const tableNames = ["Work", "Steps", "Session", "Site", "Roles", "Template List"];
+    const tableNames = ["Work", "Steps", "Session", "Site", "Region", "Roles", "Template List"];
 
     const results = await Promise.all(
       tableNames.map((tableName) => fetchTable(tableName))
