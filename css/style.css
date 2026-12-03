@@ -428,3 +428,21 @@
     gap: 12px;
     margin-top: 26px;
   }  
+
+  /* ---------- Google authentication ---------- */
+
+#googleSignIn {
+    margin: 20px 0;
+    display: flex;
+    justify-content: center;
+  }
+  
+  #authMessage {
+    text-align: center;
+    margin: 12px 0;
+    font-size: 14px;
+  }
+  
+  #authMessage:empty {
+    display: none;
+  }

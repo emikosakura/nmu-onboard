@@ -29,6 +29,8 @@
           Select a role below to explore how NMU staff can view projects,
           track assigned tasks, and monitor onboarding progress.
         </p>
+        <div id="googleSignIn"></div>
+        <div id="authMessage" role="status"></div>
         <div class="role-grid" id="roleGrid"></div>
         <p class="kbd-hint" style="margin-top:18px">
           Demo mode: Roles can be selected for testing purposes.
@@ -59,6 +61,8 @@
 
     <div id="toasts"></div>
 
+    <script src="https://accounts.google.com/gsi/client" defer></script>
+    <script src="js/auth.js"></script>
     <script src="js/airtable.js"></script>
     <script src="js/app.js"></script>
   </body>
