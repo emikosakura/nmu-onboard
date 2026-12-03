@@ -25,24 +25,28 @@
           </div>
         </div>
         <p class="lede">
-          The onboarding management platform for <b>No More Under</b>.
-          Select a role below to explore how NMU staff can view projects,
-          track assigned tasks, and monitor onboarding progress.
+          The onboarding management platform for
+          <b>No More Under</b>.
+          Sign in with your approved Google account
+          to access your onboarding workspace.
+        </p>
+        
+        <div id="googleSignIn"></div>
+        
+        <div id="authMessage" role="status"></div>
+        
+        <p class="kbd-hint" style="margin-top:18px">
+          Access is restricted to authorized NMU users.
         </p>
         <div id="googleSignIn"></div>
         <div id="authMessage" role="status"></div>
         <div class="role-grid" id="roleGrid"></div>
-        <p class="kbd-hint" style="margin-top:18px">
-          Demo mode: Roles can be selected for testing purposes.
-          The platform currently retrieves live data from Airtable,
-          but changes made in the interface are not saved back to Airtable.
-        </p>
       </div>
     </div>
 
 
     <!-- ======== APP SHELL ======== -->
-    <div class="layout">
+    <div class="layout" style="display:none;">
       <aside class="sidebar" id="sidebar"></aside>
       <div class="main">
         <div class="mobile-topbar" id="mobileTopbar"></div>

@@ -1,10 +1,11 @@
-
 "use strict";
 
-const GOOGLE_CLIENT_ID = "844507993343-9llk81gbehl92vlrlgjibko8508eepll.apps.googleusercontent.com";
+const GOOGLE_CLIENT_ID =
+  "844507993343-9llk81gbehl92vlrlgjibko8508eepll.apps.googleusercontent.com";
 
 let googleCredential = null;
 let authenticatedUser = null;
+let signInPending = false;
 
 function initializeGoogleSignIn() {
   google.accounts.id.initialize({
@@ -24,16 +25,16 @@ function initializeGoogleSignIn() {
 }
 
 async function handleGoogleSignIn(response) {
-  const message = document.getElementById("authMessage");
+  if (signInPending || authenticatedUser) return;
 
-  googleCredential = null;
-  authenticatedUser = null;
+  const message = document.getElementById("authMessage");
 
   if (!response.credential) {
     message.textContent = "Google sign-in failed.";
     return;
   }
 
+  signInPending = true;
   message.textContent = "Verifying your account...";
 
   try {
@@ -58,17 +59,36 @@ async function handleGoogleSignIn(response) {
     googleCredential = response.credential;
     authenticatedUser = data.user;
 
-    message.textContent =
-      "Signed in successfully as " +
-      authenticatedUser.firstName +
-      " (" + authenticatedUser.permission + ")";
+    message.textContent = "Loading your workspace...";
+
+    await initializeAuthenticatedApp();
+
+    message.textContent = "";
 
   } catch (error) {
     googleCredential = null;
     authenticatedUser = null;
 
+    document.querySelector(".layout").style.display = "none";
+    document.getElementById("roleOverlay")
+      .classList.remove("hidden");
+
     message.textContent = error.message;
+
+  } finally {
+    signInPending = false;
   }
+}
+
+function signOut() {
+  googleCredential = null;
+  authenticatedUser = null;
+
+  if (typeof google !== "undefined" && google.accounts) {
+    google.accounts.id.disableAutoSelect();
+  }
+
+  window.location.reload();
 }
 
 window.addEventListener("load", function () {

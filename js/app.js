@@ -14,13 +14,13 @@
     };
 
     var ROLES = {
-      pm:     {key:"pm", person:"dana", label:"Program Manager",
+      pm:     {key:"pm", person:"dana", label:"Admin",
                blurb:"Full access. Sees every project, creates new launches from site-type templates, assigns work, sends reminders, and manages settings in Admin.",
                can:{create:true, admin:true, mywork:true, reminders:true, editAll:true, addTask:true, notes:true}},
-      member: {key:"member", person:"priya", label:"Team Member",
+      member: {key:"member", person:"priya", label:"Contributor",
                blurb:"Lands on My Work — only the tasks assigned to Priya. Can check off her own tasks and open any project to view its detail, but can't create projects or open Admin.",
                can:{create:false, admin:false, mywork:true, reminders:true, editAll:false, addTask:false, notes:true}},
-      viewer: {key:"viewer", person:"host", label:"Host Partner · Viewer",
+      viewer: {key:"viewer", person:"host", label:"Viewer",
                blurb:"Read-only. A partner-site host who can follow their onboarding progress in All Projects — no editing, no internal admin, no other sites' work lists.",
                can:{create:false, admin:false, mywork:false, reminders:false, editAll:false, addTask:false, notes:false}}
     };
@@ -45,7 +45,12 @@
     /* ---------- date helpers (demo "today" is fixed for a stable rehearsal) ---------- */
     var TODAY = new Date();
     TODAY.setHours(0, 0, 0, 0);
-    function d(iso){ var p=iso.split("-"); return new Date(+p[0],+p[1]-1,+p[2]); }
+    function d(iso) {
+        if (!iso) return new Date(NaN);
+      
+        var p = iso.split("-");
+        return new Date(+p[0], +p[1]-1, +p[2]);
+    }
     function iso(dt){ return dt.getFullYear()+"-"+String(dt.getMonth()+1).padStart(2,"0")+"-"+String(dt.getDate()).padStart(2,"0"); }
     function addDays(dt,n){ var x=new Date(dt); x.setDate(x.getDate()+n); return x; }
     function fmt(dt){
@@ -317,30 +322,46 @@
       addTaskOpen:false
     };
     function role(){ return ROLES[state.role]; }
-    function me(){
-      if(state.role === "member" && state.selectedAirtableRole){
+    function me() {
+        const user = authenticatedUser;
+      
+        const name = [
+          user.firstName,
+          user.lastName
+        ].filter(Boolean).join(" ") || user.email;
+      
         return {
-          ...PEOPLE[role().person],
-          name: state.selectedAirtableRole
+          id: user.id,
+          name: name,
+          short: user.firstName || name,
+          initials: (
+            (user.firstName || "").charAt(0) +
+            (user.lastName || "").charAt(0)
+          ).toUpperCase() || "U",
+          color: "#0f766e"
         };
-      }
-
-      return PEOPLE[role().person];
     }
-
-    function canToggle(t){
-      if (!state.role) return false;
-
-      // Program Managers can update all tasks
-      if (role().can.editAll) return true;
-
-      // Team Members can update tasks assigned to their Airtable role
-      if (state.role === "member") {
-        return (t.assignedRoles || []).includes(state.selectedAirtableRole);
-      }
-
-      // Host Partners cannot update tasks
-      return false;
+      
+    function isAssignedToMe(t) {
+        if (!authenticatedUser) return false;
+      
+        return (t.assignedRoleIds || []).some(
+          id => authenticatedUser.roleIds.includes(id)
+        );
+    }
+      
+    function canToggle(t) {
+        if (!authenticatedUser) return false;
+      
+        if (authenticatedUser.permission === "Admin") {
+          return true;
+        }
+      
+        if (authenticatedUser.permission === "Contributor") {
+          return isAssignedToMe(t);
+        }
+      
+        return false;
     }
     /* ---------- tiny DOM helpers ---------- */
     function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]}); }
@@ -388,9 +409,12 @@
     function overdueCount(){
       return allTasks().filter(function(x){ return !x.t.done && d(x.t.due) < TODAY; }).length;
     }
-    function myOpenCount(){
-      if (!state.role || !role().can.mywork) return 0;
-      return allTasks().filter(function(x){ return x.t.who===role().person && !x.t.done; }).length;
+    function myOpenCount() {
+        if (!state.role || !role().can.mywork) return 0;
+      
+        return allTasks().filter(function(x) {
+          return isAssignedToMe(x.t) && !x.t.done;
+        }).length;
     }
     function navItem(view, ic, label, count, badge){
       var dis = "";
@@ -413,7 +437,7 @@
         h += '<button class="proj-link '+(state.selectedProject===p.id && state.view==="projects"?"sel":"")+'" data-act="open-project" data-id="'+p.id+'"><span class="dot" style="background:'+c+'"></span>'+esc(p.name)+'</button>';
       });
       h += '</div><div class="side-spacer"></div>';
-      h += '<div class="user-card">'+avatar(m)+'<div class="who"><b>'+esc(m.name)+'</b><span>'+esc(r.label)+'</span></div><button class="switch-btn" data-act="switch-role">Switch role</button></div>';
+      h += '<div class="user-card">'+avatar(m)+'<div class="who"><b>'+esc(m.name)+'</b><span>'+esc(r.label)+'</span></div><button class="switch-btn" data-act="switch-role">Sign out</button></div>';
       document.getElementById("sidebar").innerHTML = h;
       var si = document.getElementById("sideSearch");
       si.addEventListener("input", function(){
@@ -425,7 +449,7 @@
       });
       /* mobile topbar */
       var mt = '<div class="brand-mark" style="width:32px;height:32px;font-size:16px">N</div><span class="brand-name">NMU OnBoard</span>';
-      mt += '<span style="margin-left:auto;display:flex;gap:6px"><button class="switch-btn" data-act="guide" style="margin:0">Demo guide</button><button class="switch-btn" data-act="switch-role" style="margin:0">Switch role</button></span>';
+      mt += '<span style="margin-left:auto;display:flex;gap:6px"><button class="switch-btn" data-act="guide" style="margin:0">Demo guide</button><button class="switch-btn" data-act="switch-role" style="margin:0">Sign out</button></span>';
       mt += '<div class="mobile-nav">';
       if (r.can.mywork) mt += '<button data-act="nav" data-view="mywork" class="'+(state.view==="mywork"?"active":"")+'">My Work</button>';
       mt += '<button data-act="nav" data-view="projects" class="'+(state.view==="projects"?"active":"")+'">All Projects</button>';
@@ -1134,20 +1158,9 @@
 
 
 
-    function setRole(k, silent, airtableRole){
-      state.role = k;
-      if (airtableRole) {
-        state.selectedAirtableRole = airtableRole;
-      }
-      var r = role();
-      state.view = r.can.mywork && k==="member" ? "mywork" : "projects";
-      if (!r.can.mywork && state.view==="mywork") state.view="projects";
-      if (!r.can.admin && state.view==="admin") state.view="projects";
-      if (!r.can.reminders && state.view==="reminders") state.view="projects";
-      state.selectedTask = null; state.addTaskOpen = false;
-      document.getElementById("roleOverlay").classList.add("hidden");
-      render();
-      if (!silent) toast("You're now viewing as "+me().name, r.label+" · permissions updated");
+    function setRole(k, silent, airtableRole) {
+        // Demo role switching is disabled.
+        return;
     }
 
     function openEditTaskModal(p, t) {
@@ -1346,7 +1359,10 @@
         setRole(el.dataset.role, false, el.dataset.airtableRole);
         return;
       }
-      if (act==="switch-role"){ renderRolePicker(); document.getElementById("roleOverlay").classList.remove("hidden"); return; }
+      if (act === "switch-role") {
+        signOut();
+        return;
+      }
       if (act==="nav"){ go(el.dataset.view); return; }
       if (act==="back-projects"){
         state.view = "projects";
@@ -1560,22 +1576,55 @@
       if (ev.key==="Escape"){ closeGuide(); if (state.view==="new-project") closeWizard(); }
     });
 
-    loadAirtableData().then(data => {
-      if (data) {
-        const { sessions } = mapAirtableData(data);
+    /* ---------- Authenticated application startup ---------- */
 
-        if (sessions.length > 0) {
-          projects = sessions.map(airtableSessionToProject);
-
-          state.selectedProject = projects[0].id;
-
-          renderRolePicker(); // Refresh role cards after Airtable loads
-          render();
-        }
-      }
-    });
-
-    /* ---------- boot ---------- */
-    renderRolePicker();
-    state.role = "pm"; /* sensible defaults behind the picker */
+    async function initializeAuthenticatedApp() {
+    if (!authenticatedUser || !googleCredential) {
+      throw new Error("Sign-in required.");
+    }
+  
+    const permissionMap = {
+      Admin: "pm",
+      Contributor: "member",
+      Viewer: "viewer"
+    };
+  
+    const appRole =
+      permissionMap[authenticatedUser.permission];
+  
+    if (!appRole) {
+      throw new Error("Invalid account permissions.");
+    }
+  
+    const data = await loadAirtableData();
+  
+    const { sessions, rolesById } =
+      mapAirtableData(data);
+  
+    projects = sessions.map(airtableSessionToProject);
+  
+    state.role = appRole;
+  
+    state.selectedAirtableRole =
+      rolesById.get(authenticatedUser.roleIds[0]) || "";
+  
+    state.selectedProject = projects[0]?.id || null;
+    state.histProject = projects[0]?.id || null;
+    state.selectedTask = null;
+  
+    state.view = "projects";
+  
+    state.lastSync = new Date().toLocaleString();
+  
     render();
+  
+    document.querySelector(".layout").style.display = "";
+  
+    document.getElementById("roleOverlay")
+      .classList.add("hidden");
+    }
+  
+    /* ---------- Boot ---------- */
+  
+    projects = [];
+    state.role = null;
