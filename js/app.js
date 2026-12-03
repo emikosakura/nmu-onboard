@@ -1594,14 +1594,48 @@
         openEditTaskModal(ap, at);
         return;
       }
-      if (act==="toggle-block"){
-        var bp = findProj(el.dataset.pid), bt = findTask(bp, el.dataset.tid);
-        bt.blocked = !bt.blocked;
-        logActivity(bp, (bt.blocked?"marked":"unmarked")+" “"+bt.title+"” as blocked");
-        render();
-        toast(bt.blocked ? "Task marked blocked" : "Block cleared", bt.title);
-        return;
-      }
+      
+        if (act === "toggle-block") {
+            var bp = findProj(el.dataset.pid);
+            if (!bp) return;
+        
+            var bt = findTask(bp, el.dataset.tid);
+            if (!bt) return;
+        
+            if (!canToggle(bt)) {
+            toast("You do not have permission to update this task");
+            return;
+            }
+        
+            if (bt.done) {
+            toast("Reopen this task before marking it blocked");
+            return;
+            }
+        
+            if (pendingTaskUpdates.has(bt.id)) return;
+        
+            el.disabled = true;
+        
+            try {
+            await persistTaskUpdate(bt.id, {
+                status: bt.blocked ? "Not Started" : "Blocked"
+            });
+        
+            render();
+        
+            toast(
+                "Task status updated",
+                "Changes saved to Airtable"
+            );
+        
+            } catch (error) {
+            el.disabled = false;
+            toast("Unable to update task", error.message);
+            }
+        
+            return;
+        }
+  
       if (act==="add-comment"){
         var cp = findProj(el.dataset.pid), ct = findTask(cp, el.dataset.tid);
         var inp = document.getElementById("commentInput");
@@ -1737,6 +1771,8 @@
         toast("Unable to update task", error.message);
         }
     });
+
+
   
 
     document.getElementById("scrim").addEventListener("click", closeGuide);
