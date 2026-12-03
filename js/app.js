@@ -785,7 +785,10 @@
     function renderMain(rerenderSidebar){
       if (rerenderSidebar!==false) renderSidebar();
       var c = document.getElementById("content"), h = "";
-      if (state.view==="new-project"){ renderWizard(); return; }
+      if (state.view === "new-project") {
+        renderNewProject();
+        return;
+      }
       if (state.view==="projects") h = renderProjects();
       else if (state.view==="project-detail") h = renderProjectDetail();
       else if (state.view==="mywork") h = renderMyWork();
@@ -1320,6 +1323,13 @@
       if (!el) return;
       var act = el.dataset.act;
 
+      if (creatingProject) return;
+      
+      if (act.startsWith("np-")) {
+        await handleNewProjectAction(act);
+        return;
+      }
+
       if (act==="toggle-task"){ /* handled on change */ return; }
 
       if (act === "edit-task") {
@@ -1674,7 +1684,10 @@
         return;
       }
       /* wizard */
-      if (act==="wizard"){ openWizard(); return; }
+      if (act === "wizard") {
+        startProjectWizard();
+        return;
+      }
       if (act==="wiz-close"){ closeWizard(); return; }
       if (act==="wiz-profile"){ wiz.profile = el.dataset.k; renderWizard(); return; }
       if (act==="wiz-back"){ wiz.step--; renderWizard(); window.scrollTo({top:0}); return; }
@@ -1776,9 +1789,18 @@
   
 
     document.getElementById("scrim").addEventListener("click", closeGuide);
-    document.addEventListener("keydown", function(ev){
-      if (ev.key==="Escape"){ closeGuide(); if (state.view==="new-project") closeWizard(); }
-    });
+    document.addEventListener("keydown", function(ev) {
+        if (ev.key === "Escape") {
+          if (creatingProject) return;
+      
+          closeGuide();
+      
+          if (state.view === "new-project") {
+            projectDraft = null;
+            go("projects");
+          }
+        }
+      });
 
     /* ---------- Authenticated application startup ---------- */
 

@@ -1,5 +1,6 @@
 
 "use strict";
+let airtableCatalog = null;
 
 /* ---------- Airtable integration ---------- */
 
@@ -26,6 +27,7 @@ async function loadAirtableData() {
     );
   }
 
+  airtableCatalog = data;
   return data;
 }
 
@@ -196,7 +198,14 @@ function mapAirtableData(data) {
 
     return {
       id: session.id,
-      name: session.fields["Session Name"],
+      name: buildAirtableProjectName(
+        session.fields,
+        site,
+        region
+      ),
+      
+      programType: session.fields["Program Type"] || "",
+      templateId: session.fields.Template?.[0] || null,
 
       region: region?.Name || "",
       city: region?.City || "",
@@ -330,3 +339,52 @@ async function persistTaskUpdate(taskId, updates) {
     pendingTaskUpdates.delete(taskId);
   }
 }
+
+
+/* ---------- Automatic project naming ---------- */
+
+function buildAirtableProjectName(
+    sessionFields,
+    site,
+    region
+  ) {
+    const programType =
+      sessionFields["Program Type"] || "";
+  
+    // Preserve original names for existing sessions
+    // that do not yet have a program type.
+    if (!programType) {
+      return sessionFields["Session Name"] ||
+        "Unnamed Project";
+    }
+  
+    const type = programType.includes("(SSS)")
+      ? "SSS"
+      : programType.includes("(LTS)")
+        ? "LTS"
+        : programType;
+  
+    const siteName =
+      site?.["Program Name"] || "";
+  
+    const location = [
+      region?.City,
+      region?.State
+    ].filter(Boolean).join(", ");
+  
+    const startDate = normalizeAirtableDate(
+      sessionFields["Start Date"]
+    );
+  
+    const dateLabel = startDate
+      ? fmtYr(d(startDate))
+      : "";
+  
+    return [
+      type,
+      siteName,
+      location,
+      dateLabel
+    ].filter(Boolean).join(" — ");
+  }
+  

@@ -446,3 +446,270 @@
   #authMessage:empty {
     display: none;
   }
+
+
+/* ---------- New Project Wizard ---------- */
+
+.np-wizard {
+    overflow: hidden;
+  }
+  
+  .np-steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+    padding: 24px 28px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  
+  .np-step {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #8492a2;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  
+  .np-step-number {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #edf2f6;
+    color: #526779;
+  }
+  
+  .np-step.active {
+    color: #102a43;
+  }
+  
+  .np-step.active .np-step-number {
+    background: #a9dbea;
+    color: #102a43;
+  }
+  
+  .np-step.finished .np-step-number {
+    background: #d1fae5;
+    color: #047857;
+  }
+  
+  .np-body {
+    padding: 28px;
+    max-width: 850px;
+  }
+  
+  .np-body h2 {
+    margin: 0 0 12px;
+    font-size: 20px;
+  }
+  
+  .np-body > label {
+    display: block;
+    font-weight: 600;
+    margin: 20px 0 8px;
+  }
+  
+  .np-body > label:first-child {
+    margin-top: 0;
+  }
+  
+  .np-body > input,
+  .np-body > select {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid #dbe5ee;
+    border-radius: 8px;
+    font: inherit;
+    box-sizing: border-box;
+  }
+  
+  .np-help {
+    color: #718096;
+    font-size: 13px;
+    line-height: 1.6;
+    margin: 8px 0;
+  }
+  
+  .np-template-list {
+    display: grid;
+    gap: 12px;
+    margin-top: 20px;
+  }
+  
+  .np-template {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 18px;
+    border: 1px solid #dbe5ee;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  
+  .np-template:has(input:checked) {
+    border-color: #62b5cb;
+    background: #eff9fc;
+  }
+  
+  .np-template:has(input:disabled) {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  
+  .np-template input {
+    width: 18px;
+    height: 18px;
+  }
+  
+  .np-summary {
+    margin: 20px 0;
+    padding: 20px;
+    background: #f4f7fa;
+    border-radius: 10px;
+  }
+  
+  .np-review {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 16px;
+    margin: 0;
+  }
+  
+  .np-review dt {
+    color: #64748b;
+  }
+  
+  .np-review dd {
+    margin: 0;
+    font-weight: 600;
+  }
+  
+  .np-error {
+    color: #b91c1c;
+    font-size: 14px;
+    margin-top: 16px;
+  }
+  
+  .np-footer {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 20px 28px;
+    border-top: 1px solid #e2e8f0;
+    background: #f8fafc;
+  }
+  
+  .np-footer > div {
+    display: flex;
+    gap: 8px;
+  }
+  
+  @media (max-width: 600px) {
+    .np-steps {
+      gap: 14px;
+      padding: 18px;
+    }
+  
+    .np-body,
+    .np-footer {
+      padding: 18px;
+    }
+  
+    .np-review {
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+  }
+
+
+/* ---------- Project site selection ---------- */
+
+.np-site-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 10px 0 20px;
+  }
+  
+  .np-site-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 16px;
+    border: 1px solid #dbe5ee;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  
+  .np-site-option:has(input:checked) {
+    background: #eff9fc;
+    border-color: #62b5cb;
+  }
+  
+  .np-site-option input {
+    width: 17px;
+    height: 17px;
+    margin: 0;
+    flex-shrink: 0;
+  }
+  
+  .np-location-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 16px;
+    margin-top: 20px;
+  }
+  
+  .np-field {
+    min-width: 0;
+  }
+  
+  .np-field label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  
+  .np-field input,
+  .np-field select {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid #dbe5ee;
+    border-radius: 8px;
+    box-sizing: border-box;
+    font: inherit;
+  }
+  
+  .np-preview-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #64748b;
+  }
+  
+  .np-name-preview {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--navy, #102a43);
+    line-height: 1.5;
+    margin: 8px 0;
+    overflow-wrap: anywhere;
+  }
+  
+  @media (max-width: 600px) {
+    .np-site-options,
+    .np-location-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  
+  
