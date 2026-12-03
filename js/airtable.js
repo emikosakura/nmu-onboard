@@ -80,9 +80,10 @@ function airtableSessionToProject(session) {
         completedDate: task.completedDate,
 
         pri: task.priority,
+        status: task.status,
         done: task.done,
-        started: false,
-        blocked: false,
+        started: task.status === "In Progress",
+        blocked: task.status === "Blocked",
 
         note: task.notes,
         doc: null,
@@ -157,11 +158,13 @@ function mapAirtableData(data) {
 
       priority: fields.Priority || "",
 
-      status: fields.Status || "Not Complete",
-
-      done: (fields.Status || "")
-        .trim()
-        .toLowerCase() === "complete",
+      status: fields["Task Status"] || (
+        fields["Completed Date"] ? "Complete" : "Not Started"
+      ),
+      
+      done: fields["Task Status"]
+        ? fields["Task Status"] === "Complete"
+        : Boolean(fields["Completed Date"]),
 
       notes: fields.Notes || "",
 
@@ -220,4 +223,110 @@ function mapAirtableData(data) {
     sessions,
     rolesById
   };
+}
+
+
+/* ---------- Airtable task write-back ---------- */
+
+let airtableRolesById = new Map();
+
+const pendingTaskUpdates = new Set();
+
+async function updateAirtableTask(taskId, updates) {
+  if (!googleCredential) {
+    throw new Error("Sign-in required.");
+  }
+
+  const response = await fetch(
+    "/.netlify/functions/updateTask",
+    {
+      method: "PATCH",
+      headers: {
+        Authorization: "Bearer " + googleCredential,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        taskId: taskId,
+        updates: updates
+      })
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok || !data.success) {
+    throw new Error(
+      data.error || "Unable to save task changes."
+    );
+  }
+
+  return data.task;
+}
+
+function applySavedTask(savedTask) {
+  const fields = savedTask.fields;
+
+  // Update every occurrence of this Airtable task
+  allTasks().forEach(function(x) {
+    const t = x.t;
+
+    if (t.id !== savedTask.id) return;
+
+    t.completedDate = normalizeAirtableDate(
+      fields["Completed Date"]
+    );
+
+    t.status = fields["Task Status"] || (
+        t.completedDate ? "Complete" : "Not Started"
+    );
+      
+    t.done = t.status === "Complete";
+    t.started = t.status === "In Progress";
+    t.blocked = t.status === "Blocked";
+
+    t.originalDue = normalizeAirtableDate(
+      fields["Due Date"]
+    );
+
+    t.customDue = normalizeAirtableDate(
+      fields["Custom Due Date"]
+    );
+
+    t.due = normalizeAirtableDate(
+      fields["Effective Due Date"] ||
+      fields["Due Date"]
+    );
+
+    t.pri = fields.Priority || "";
+
+    t.assignedRoleIds = fields.Assignee || [];
+
+    t.assignedRoles = t.assignedRoleIds.map(
+      id => airtableRolesById.get(id) || "Unknown role"
+    );
+  });
+
+  state.lastSync = new Date().toLocaleString();
+}
+
+async function persistTaskUpdate(taskId, updates) {
+  if (pendingTaskUpdates.has(taskId)) {
+    throw new Error("This task is already being saved.");
+  }
+
+  pendingTaskUpdates.add(taskId);
+
+  try {
+    const savedTask = await updateAirtableTask(
+      taskId,
+      updates
+    );
+
+    applySavedTask(savedTask);
+
+    return savedTask;
+
+  } finally {
+    pendingTaskUpdates.delete(taskId);
+  }
 }

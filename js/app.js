@@ -1163,65 +1163,159 @@
         return;
     }
 
+    
     function openEditTaskModal(p, t) {
-      // Remove any existing popup
-      var existing = document.getElementById("editTaskOverlay");
-      if (existing) existing.remove();
-
-      // Collect the actual roles from this project's tasks
-      var availableRoles = [...new Set(
-        p.tasks.flatMap(function(task) {
-          return task.assignedRoles || [];
-        })
-      )].sort();
-
-      var overlay = document.createElement("div");
-      overlay.id = "editTaskOverlay";
-      overlay.className = "edit-task-overlay";
-
-      overlay.innerHTML =
-        '<div class="edit-task-modal">' +
-          '<h2>Edit Task</h2>' +
-
-          '<label>Task Name</label>' +
-          '<input type="text" id="editTaskTitle" value="' + esc(t.title) + '">' +
-
-          '<label>Assigned Role</label>' +
-          '<select id="editTaskRole">' +
-            availableRoles.map(function(roleName) {
-              return '<option value="' + esc(roleName) + '"' +
-                ((t.assignedRoles || []).includes(roleName) ? ' selected' : '') +
-                '>' + esc(roleName) + '</option>';
+        if (state.role !== "pm") return;
+    
+        if (pendingTaskUpdates.has(t.id)) {
+        toast("Please wait", "This task is being saved.");
+        return;
+        }
+    
+        var existing = document.getElementById(
+        "editTaskOverlay"
+        );
+    
+        if (existing) existing.remove();
+    
+        var availableRoles = Array.from(
+        airtableRolesById.entries()
+        ).sort(function(a, b) {
+        return (a[1] || "").localeCompare(b[1] || "");
+        });
+    
+        var currentStatus = t.status ||
+        (t.done ? "Complete" : "Not Started");
+    
+        var overlay = document.createElement("div");
+    
+        overlay.id = "editTaskOverlay";
+        overlay.className = "edit-task-overlay";
+    
+        overlay.innerHTML =
+        '<div class="edit-task-modal" ' +
+            'style="max-height:90vh;overflow-y:auto;">' +
+    
+            '<h2>Edit Task</h2>' +
+    
+            '<label>Task Name</label>' +
+            '<input type="text" value="' +
+            esc(t.title) + '" readonly>' +
+    
+            '<label>Assigned Roles</label>' +
+    
+            '<div style="max-height:150px;overflow-y:auto;' +
+            'border:1px solid #dbe5ee;border-radius:8px;' +
+            'padding:10px;">' +
+    
+            availableRoles.map(function(entry) {
+                var id = entry[0];
+                var name = entry[1] || "Unnamed role";
+    
+                return '<label style="display:flex;' +
+                'align-items:center;gap:8px;margin:6px 0;">' +
+    
+                '<input type="checkbox" ' +
+                    'name="editTaskRoles" ' +
+                    'style="width:auto;" ' +
+                    'value="' + esc(id) + '"' +
+    
+                    ((t.assignedRoleIds || []).includes(id)
+                    ? ' checked'
+                    : '') +
+    
+                '>' + esc(name) + '</label>';
+    
             }).join("") +
-          '</select>' +
-
-          '<label>Due Date</label>' +
-          '<input type="date" id="editTaskDue" value="' + esc(t.due || "") + '">' +
-
-          '<label>Status</label>' +
-          '<select id="editTaskStatus">' +
-            '<option value="todo"' + (!t.done && !t.blocked ? ' selected' : '') + '>To Do</option>' +
-            '<option value="progress">In Progress</option>' +
-            '<option value="blocked"' + (t.blocked ? ' selected' : '') + '>Blocked</option>' +
-            '<option value="done"' + (t.done ? ' selected' : '') + '>Completed</option>' +
-          '</select>' +
-
-          '<div class="edit-task-actions">' +
-            '<button class="btn btn-ghost btn-sm" data-act="delete-edit-task" data-pid="' + p.id + '" data-tid="' + t.id + '">Delete Task</button>' +
-            '<div style="display:flex;gap:8px;">' +
-              '<button class="btn btn-ghost btn-sm" data-act="cancel-edit-task">Cancel</button>' +
-              '<button class="btn btn-teal btn-sm" data-act="save-edit-task" data-pid="' + p.id + '" data-tid="' + t.id + '">Save Changes</button>' +
+    
             '</div>' +
-          '</div>' +
+    
+            '<label>Calculated Due Date</label>' +
+    
+            '<input type="date" value="' +
+            esc(t.originalDue || "") + '" readonly>' +
+    
+            '<label>Custom Due Date</label>' +
+    
+            '<input type="date" id="editTaskDue" value="' +
+            esc(t.customDue || "") + '">' +
+    
+            '<p style="font-size:12px;color:var(--muted);' +
+            'margin:4px 0 12px;">' +
+            'Leave blank to use the calculated due date.' +
+            '</p>' +
+    
+            '<label>Priority</label>' +
+    
+            '<select id="editTaskPriority">' +
+    
+            ["", "High", "Medium", "Low"].map(
+                function(priority) {
+                return '<option value="' +
+                    esc(priority) + '"' +
+    
+                    (t.pri === priority
+                    ? ' selected'
+                    : '') +
+    
+                    '>' + (priority || "No priority") +
+                    '</option>';
+                }
+            ).join("") +
+    
+            '</select>' +
+    
+            '<label>Status</label>' +
+    
+            '<select id="editTaskStatus">' +
+    
+            [
+                "Not Started",
+                "In Progress",
+                "Blocked",
+                "Complete"
+            ].map(function(status) {
+                return '<option value="' +
+                esc(status) + '"' +
+    
+                (currentStatus === status
+                    ? ' selected'
+                    : '') +
+    
+                '>' + esc(status) + '</option>';
+            }).join("") +
+    
+            '</select>' +
+    
+            '<div id="editTaskError" role="alert" ' +
+            'style="color:#b91c1c;font-size:13px;' +
+            'margin-top:10px;"></div>' +
+    
+            '<div class="edit-task-actions" ' +
+            'style="justify-content:flex-end;">' +
+    
+            '<button class="btn btn-ghost btn-sm" ' +
+                'data-act="cancel-edit-task">' +
+                'Cancel</button>' +
+    
+            '<button class="btn btn-teal btn-sm" ' +
+                'data-act="save-edit-task" ' +
+                'data-pid="' + esc(p.id) + '" ' +
+                'data-tid="' + esc(t.id) + '">' +
+                'Save Changes</button>' +
+    
+            '</div>' +
+    
         '</div>';
-
-      document.body.appendChild(overlay);
+    
+        document.body.appendChild(overlay);
     }
+  
 
     /* ================================================================
        ACTIONS (event delegation)
        ================================================================ */
-    document.addEventListener("click", function(ev){
+    document.addEventListener("click", async function(ev){
       var el = ev.target.closest("[data-act]");
       if (!el) return;
       var act = el.dataset.act;
@@ -1245,60 +1339,108 @@
         return;
       } 
 
-      if (act === "save-edit-task") {
-        // Program Manager only
+      
+    if (act === "save-edit-task") {
         if (state.role !== "pm") {
-          toast("Only Program Managers can edit tasks");
-          return;
+        toast("Only Admins can edit task details");
+        return;
         }
-
+    
         var p = findProj(el.dataset.pid);
         if (!p) return;
-
+    
         var t = findTask(p, el.dataset.tid);
         if (!t) return;
-
-        // Read the edited values
-        var newTitle = document.getElementById("editTaskTitle").value.trim();
-        var newRole = document.getElementById("editTaskRole").value;
-        var newDue = document.getElementById("editTaskDue").value;
-        var newStatus = document.getElementById("editTaskStatus").value;
-
-        // Validate required fields
-        if (!newTitle) {
-          toast("Task name cannot be empty");
-          return;
+    
+        var overlay = document.getElementById("editTaskOverlay");
+        if (!overlay) return;
+    
+        var errorBox = document.getElementById("editTaskError");
+    
+        var newRoleIds = Array.from(
+        overlay.querySelectorAll(
+            'input[name="editTaskRoles"]:checked'
+        )
+        ).map(function(input) {
+        return input.value;
+        });
+    
+        var newDue =
+        document.getElementById("editTaskDue").value || null;
+    
+        var newPriority =
+        document.getElementById("editTaskPriority").value || null;
+    
+        var newStatus =
+        document.getElementById("editTaskStatus").value;
+    
+        var updates = {};
+    
+        if (newDue !== (t.customDue || null)) {
+        updates.customDue = newDue;
         }
-
-        if (!newDue) {
-          toast("Please select a due date");
-          return;
+    
+        if (newPriority !== (t.pri || null)) {
+        updates.priority = newPriority;
         }
-
-        // Update the task in memory
-        t.title = newTitle;
-        t.assignedRoles = [newRole];
-        t.due = newDue;
-
-        // Update task status
-        t.done = (newStatus === "done");
-        t.blocked = (newStatus === "blocked");
-
-        // Preserve In Progress separately
-        t.status = newStatus;
-
-        // Record activity
-        logActivity(p, "updated task: “" + newTitle + "”");
-
-        // Close popup
-        document.getElementById("editTaskOverlay").remove();
-
-        // Refresh the interface
-        render();
-
-        toast("Task updated successfully", "Changes saved in prototype only");
+    
+        if (newStatus !== t.status) {
+        updates.status = newStatus;
+        }
+    
+        var oldRoleIds = (t.assignedRoleIds || []).slice().sort();
+    
+        if (
+        JSON.stringify(newRoleIds.slice().sort()) !==
+        JSON.stringify(oldRoleIds)
+        ) {
+        updates.assignedRoleIds = newRoleIds;
+        }
+    
+        if (Object.keys(updates).length === 0) {
+        overlay.remove();
+        toast("No changes to save");
         return;
-      }
+        }
+    
+        var controls = overlay.querySelectorAll(
+        "input, select, button"
+        );
+    
+        controls.forEach(function(control) {
+        control.disabled = true;
+        });
+    
+        el.textContent = "Saving...";
+        errorBox.textContent = "";
+    
+        try {
+        await persistTaskUpdate(t.id, updates);
+    
+        var scrollY = window.scrollY;
+    
+        overlay.remove();
+        render();
+        window.scrollTo(0, scrollY);
+    
+        toast(
+            "Task updated successfully",
+            "Changes saved to Airtable"
+        );
+    
+        } catch (error) {
+        errorBox.textContent = error.message;
+    
+        controls.forEach(function(control) {
+            control.disabled = false;
+        });
+    
+        el.textContent = "Save Changes";
+        }
+    
+        return;
+    }
+  
 
       if (act === "cancel-edit-task") {
         var overlay = document.getElementById("editTaskOverlay");
@@ -1437,14 +1579,19 @@
         toast("Reminder sent to "+PEOPLE[rt.who].name, "Via NMU email (demo — nothing actually sent)");
         return;
       }
-      if (act==="reassign"){
-        var ap = findProj(el.dataset.pid), at = findTask(ap, el.dataset.tid);
-        var order = ["dana","sam","marcus","priya","elena"];
-        var nxt = order[(order.indexOf(at.who)+1)%order.length];
-        at.who = nxt;
-        logActivity(ap, "reassigned “"+at.title+"” to "+PEOPLE[nxt].name);
-        render();
-        toast("Reassigned to "+PEOPLE[nxt].name, "Click Reassign again to cycle to the next teammate (demo shortcut)");
+      if (act === "reassign") {
+        if (state.role !== "pm") {
+          toast("Only Admins can reassign tasks");
+          return;
+        }
+      
+        var ap = findProj(el.dataset.pid);
+        if (!ap) return;
+      
+        var at = findTask(ap, el.dataset.tid);
+        if (!at) return;
+      
+        openEditTaskModal(ap, at);
         return;
       }
       if (act==="toggle-block"){
@@ -1538,38 +1685,59 @@
       if (act==="guide-role-viewer"){ setRole("viewer"); return; }
     });
 
-    /* task check-off — the heart of the prototype */
-    document.addEventListener("change", function(ev){
-      var el = ev.target.closest("[data-act='toggle-task']");
-      if (!el || el.disabled) return;
-      var p = findProj(el.dataset.pid), t = findTask(p, el.dataset.tid);
-      if (!t) return;
-      t.done = el.checked;
-      if (t.done){ t.blocked = false; }
-      var stageBefore = null;
-      /* record actual stage completion when the last open task in a stage closes */
-      STAGES.forEach(function(s){
-        var st = p.tasks.filter(function(x){return x.stage===s});
-        if (st.length && st.every(function(x){return x.done}) && !p.actual[s]) p.actual[s] = iso(TODAY);
-        if (st.length && st.some(function(x){return !x.done}) && p.actual[s] && s!=="Complete") { /* keep historical actuals */ }
-      });
-      logActivity(p, (t.done?"completed":"reopened")+" the task “"+t.title+"”");
-
-      // Save the current scroll position
-      var scrollY = window.scrollY;
-
-      // Remove focus from the checkbox before rebuilding the page
-      el.blur();
-
-      render();
-
-      // Restore the previous scroll position
-      window.scrollTo(0, scrollY);
-
-      if (projComplete(p)) toast(p.name+" is complete", "All tasks done — handoff archived");
-      
-      else toast(t.done ? "Task completed" : "Task reopened", p.name+" is now at "+projProgress(p)+"% · stage: "+projStage(p));
+    
+    /* Task completion — Airtable write-back */
+    document.addEventListener("change", async function(ev) {
+        var el = ev.target.closest("[data-act='toggle-task']");
+    
+        if (!el || el.disabled) return;
+    
+        var p = findProj(el.dataset.pid);
+        if (!p) return;
+    
+        var t = findTask(p, el.dataset.tid);
+        if (!t) return;
+    
+        var requestedDone = el.checked;
+    
+        el.checked = t.done;
+    
+        if (!canToggle(t)) {
+        toast("You do not have permission to update this task");
+        return;
+        }
+    
+        if (pendingTaskUpdates.has(t.id)) {
+        toast("Please wait", "This task is being saved");
+        return;
+        }
+    
+        el.disabled = true;
+    
+        try {
+        await persistTaskUpdate(t.id, {
+            done: requestedDone
+        });
+    
+        var scrollY = window.scrollY;
+    
+        el.blur();
+        render();
+        window.scrollTo(0, scrollY);
+    
+        toast(
+            t.done ? "Task completed" : "Task reopened",
+            "Changes saved to Airtable"
+        );
+    
+        } catch (error) {
+        el.checked = t.done;
+        el.disabled = false;
+    
+        toast("Unable to update task", error.message);
+        }
     });
+  
 
     document.getElementById("scrim").addEventListener("click", closeGuide);
     document.addEventListener("keydown", function(ev){
@@ -1599,8 +1767,10 @@
     const data = await loadAirtableData();
   
     const { sessions, rolesById } =
-      mapAirtableData(data);
-  
+    mapAirtableData(data);
+
+    airtableRolesById = rolesById;
+
     projects = sessions.map(airtableSessionToProject);
   
     state.role = appRole;

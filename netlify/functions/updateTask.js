@@ -1,0 +1,392 @@
+"use strict";
+
+const { authenticate } = require("../lib/auth");
+
+const AIRTABLE_API_URL = "https://api.airtable.com/v0";
+
+function requestError(message, statusCode) {
+  const error = new Error(message);
+  error.statusCode = statusCode;
+  return error;
+}
+
+function isValidDate(value) {
+  if (
+    typeof value !== "string" ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(value)
+  ) {
+    return false;
+  }
+
+  const date = new Date(value + "T00:00:00Z");
+
+  return (
+    !Number.isNaN(date.getTime()) &&
+    date.toISOString().slice(0, 10) === value
+  );
+}
+
+function todayDate() {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Los_Angeles",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).formatToParts(new Date());
+
+  const values = Object.fromEntries(
+    parts.map(part => [part.type, part.value])
+  );
+
+  return `${values.year}-${values.month}-${values.day}`;
+}
+
+exports.handler = async function (event) {
+  const headers = {
+    "Content-Type": "application/json",
+    "Cache-Control": "no-store"
+  };
+
+  function respond(statusCode, body) {
+    return {
+      statusCode,
+      headers,
+      body: JSON.stringify(body)
+    };
+  }
+
+  if (event.httpMethod !== "PATCH") {
+    return respond(405, {
+      success: false,
+      error: "Method not allowed."
+    });
+  }
+
+  try {
+    /* ---------- Authenticate user ---------- */
+
+    const authorization =
+      event.headers.authorization ||
+      event.headers.Authorization ||
+      "";
+
+    const token = authorization.startsWith("Bearer ")
+      ? authorization.slice(7)
+      : null;
+
+    const user = await authenticate(token);
+
+    if (user.permission === "Viewer") {
+      throw requestError(
+        "You do not have permission to edit tasks.",
+        403
+      );
+    }
+
+    /* ---------- Validate request ---------- */
+
+    let body;
+
+    try {
+      body = JSON.parse(event.body || "{}");
+    } catch {
+      throw requestError("Invalid request body.", 400);
+    }
+
+    if (
+      !body ||
+      typeof body !== "object" ||
+      Array.isArray(body)
+    ) {
+      throw requestError("Invalid request body.", 400);
+    }
+
+    const { taskId, updates } = body;
+
+    if (
+      typeof taskId !== "string" ||
+      !/^rec[a-zA-Z0-9]{14}$/.test(taskId)
+    ) {
+      throw requestError("Invalid task ID.", 400);
+    }
+
+    if (
+      !updates ||
+      typeof updates !== "object" ||
+      Array.isArray(updates) ||
+      Object.keys(updates).length === 0
+    ) {
+      throw requestError("No task updates provided.", 400);
+    }
+
+    const allowedUpdates = [
+        "done",
+        "status",
+        "customDue",
+        "priority",
+        "assignedRoleIds"
+    ];
+
+    for (const key of Object.keys(updates)) {
+      if (!allowedUpdates.includes(key)) {
+        throw requestError(
+          "Unsupported update: " + key,
+          400
+        );
+      }
+    }
+
+    /* ---------- Airtable connection ---------- */
+
+    const {
+      AIRTABLE_TOKEN,
+      AIRTABLE_BASE_ID
+    } = process.env;
+
+    const airtableHeaders = {
+      Authorization: `Bearer ${AIRTABLE_TOKEN}`,
+      "Content-Type": "application/json"
+    };
+
+    const taskUrl =
+      `${AIRTABLE_API_URL}/${AIRTABLE_BASE_ID}/Work/${taskId}`;
+
+    /* ---------- Retrieve current task ---------- */
+
+    const currentResponse = await fetch(taskUrl, {
+      headers: airtableHeaders
+    });
+
+    if (currentResponse.status === 404) {
+      throw requestError("Task not found.", 404);
+    }
+
+    if (!currentResponse.ok) {
+      throw requestError(
+        "Unable to retrieve task.",
+        502
+      );
+    }
+
+    const currentTask = await currentResponse.json();
+
+    /* ---------- Enforce permissions ---------- */
+
+    if (user.permission === "Contributor") {
+      const assignedRoles =
+        currentTask.fields.Assignee || [];
+
+      const isAssigned = assignedRoles.some(
+        id => user.roleIds.includes(id)
+      );
+
+      if (!isAssigned) {
+        throw requestError(
+          "You can only update tasks assigned to your roles.",
+          403
+        );
+      }
+
+      const adminOnlyUpdate = Object.keys(updates).some(
+        key => !["done", "status"].includes(key)
+      );
+
+      if (adminOnlyUpdate) {
+        throw requestError(
+          "Only Admins can edit deadlines, priorities, and assignments.",
+          403
+        );
+      }
+    }
+
+    /* ---------- Prepare Airtable fields ---------- */
+
+    const fields = {};
+
+    // Complete or reopen a task
+    
+    const validStatuses = [
+        "Not Started",
+        "In Progress",
+        "Blocked",
+        "Complete"
+    ];
+    
+    if ("done" in updates && "status" in updates) {
+        throw requestError(
+        "Provide either completion or status, not both.",
+        400
+        );
+    }
+    
+    if ("done" in updates) {
+        if (typeof updates.done !== "boolean") {
+        throw requestError(
+            "Completion status must be true or false.",
+            400
+        );
+        }
+    
+        fields["Task Status"] = updates.done
+        ? "Complete"
+        : "Not Started";
+    
+        fields["Completed Date"] = updates.done
+        ? currentTask.fields["Completed Date"] || todayDate()
+        : null;
+    }
+    
+    if ("status" in updates) {
+        if (!validStatuses.includes(updates.status)) {
+        throw requestError("Invalid task status.", 400);
+        }
+    
+        fields["Task Status"] = updates.status;
+    
+        fields["Completed Date"] =
+        updates.status === "Complete"
+            ? currentTask.fields["Completed Date"] || todayDate()
+            : null;
+    }
+  
+
+    // Override or restore the calculated deadline
+    if ("customDue" in updates) {
+      if (
+        updates.customDue !== null &&
+        !isValidDate(updates.customDue)
+      ) {
+        throw requestError("Invalid due date.", 400);
+      }
+
+      fields["Custom Due Date"] = updates.customDue;
+    }
+
+    // Set or clear priority
+    if ("priority" in updates) {
+      const validPriorities = [
+        "High",
+        "Medium",
+        "Low",
+        null
+      ];
+
+      if (!validPriorities.includes(updates.priority)) {
+        throw requestError("Invalid priority.", 400);
+      }
+
+      fields.Priority = updates.priority;
+    }
+
+    // Update linked Airtable roles
+    if ("assignedRoleIds" in updates) {
+      const ids = updates.assignedRoleIds;
+
+      if (
+        !Array.isArray(ids) ||
+        !ids.every(id =>
+          typeof id === "string" &&
+          /^rec[a-zA-Z0-9]{14}$/.test(id)
+        )
+      ) {
+        throw requestError(
+          "Invalid role assignments.",
+          400
+        );
+      }
+
+      const uniqueIds = [...new Set(ids)];
+
+      // Confirm that each role exists in the Roles table
+      for (const roleId of uniqueIds) {
+        const roleResponse = await fetch(
+          `${AIRTABLE_API_URL}/${AIRTABLE_BASE_ID}/Roles/${roleId}`,
+          { headers: airtableHeaders }
+        );
+
+        if (roleResponse.status === 404) {
+          throw requestError(
+            "An assigned role does not exist.",
+            400
+          );
+        }
+
+        if (!roleResponse.ok) {
+          throw requestError(
+            "Unable to verify role assignments.",
+            502
+          );
+        }
+      }
+
+      fields.Assignee = uniqueIds;
+    }
+
+    /* ---------- Save changes to Airtable ---------- */
+
+    const updateResponse = await fetch(taskUrl, {
+      method: "PATCH",
+      headers: airtableHeaders,
+      body: JSON.stringify({ fields })
+    });
+
+    if (!updateResponse.ok) {
+      console.error(
+        "Airtable update failed:",
+        updateResponse.status
+      );
+
+      throw requestError(
+        "Unable to save task changes to Airtable.",
+        502
+      );
+    }
+
+    const updatedTask = await updateResponse.json();
+
+    /* ---------- Return confirmed saved values ---------- */
+
+    const saved = updatedTask.fields;
+
+    return respond(200, {
+      success: true,
+      task: {
+        id: updatedTask.id,
+        fields: {
+          "Completed Date":
+            saved["Completed Date"] || null,
+
+          "Status": saved.Status || "Not Complete",
+          "Task Status": saved["Task Status"] || (
+            saved["Completed Date"] ? "Complete" : "Not Started"
+        ),
+
+          "Due Date":
+            saved["Due Date"] || null,
+
+          "Custom Due Date":
+            saved["Custom Due Date"] || null,
+
+          "Effective Due Date":
+            saved["Effective Due Date"] || null,
+
+          "Priority":
+            saved.Priority || null,
+
+          "Assignee":
+            saved.Assignee || []
+        }
+      }
+    });
+
+  } catch (error) {
+    console.error("updateTask failed:", error.message);
+
+    return respond(error.statusCode || 500, {
+      success: false,
+      error: error.statusCode
+        ? error.message
+        : "Unable to update task."
+    });
+  }
+};
