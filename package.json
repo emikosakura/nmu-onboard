@@ -1,0 +1,23 @@
+{
+  "name": "nmu-onboard",
+  "version": "1.0.0",
+  "description": "OnBoard – Onboarding Management Platform for NMU",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/emikosakura/nmu-onboard.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/emikosakura/nmu-onboard/issues"
+  },
+  "homepage": "https://github.com/emikosakura/nmu-onboard#readme",
+  "dependencies": {
+    "google-auth-library": "^11.3.4"
+  }
+}
