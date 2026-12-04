@@ -1139,73 +1139,178 @@
     white-space: nowrap;
   }
 
-  /* ---------- Project History ---------- */
+  
+/* ================================================================
+   PROJECT HISTORY
+   ================================================================ */
 
-.history-summary {
+/* ---------- Project summary cards ---------- */
+
+.history-project-kpis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  
+  /* ---------- Project record list ---------- */
+  
+  .history-project-list {
     display: flex;
-    flex-wrap: wrap;
-    gap: 20px;
-    margin: 16px 0;
-    color: var(--ink-2);
-    font-size: 13px;
+    flex-direction: column;
+    gap: 16px;
   }
   
-  .history-summary b {
-    color: var(--navy);
-  }
-  
-  .history-table-wrap {
-    overflow-x: auto;
-  }
-  
-  .history-table {
+  .history-project-card {
+    display: block;
     width: 100%;
-    min-width: 950px;
+    padding: 24px;
+    text-align: left;
+    color: var(--ink);
+    font: inherit;
+    cursor: pointer;
+    transition:
+      border-color .15s ease,
+      box-shadow .15s ease;
   }
   
-  .history-table th {
+  .history-project-card:hover {
+    border-color: var(--teal);
+    box-shadow: 0 4px 18px rgba(10, 37, 64, .08);
+  }
+  
+  .history-project-card:focus-visible {
+    outline: 2px solid #2c3185;
+    outline-offset: 3px;
+  }
+  
+  .history-project-card h2 {
+    margin: 7px 0 0;
+    color: var(--navy);
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: -.02em;
+    overflow-wrap: anywhere;
+  }
+  
+  .history-project-card .detail-metadata {
+    margin-top: 18px;
+  }
+  
+  .history-project-card .detail-progress-section {
+    margin-top: 20px;
+    padding-top: 18px;
+  }
+  
+  .history-card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    margin-top: 18px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #2c3185;
+  }
+  
+  /* ---------- Historical task records ---------- */
+  
+  .history-record-table {
+    width: 100%;
+    min-width: 1100px;
+  }
+  
+  .history-record-table th {
     white-space: nowrap;
   }
   
-  .history-table td {
+  .history-record-table th:first-child {
+    width: 24%;
+  }
+  
+  .history-record-table th:nth-child(2) {
+    width: 15%;
+  }
+  
+  .history-record-table td {
     vertical-align: middle;
   }
   
-  .history-task-title {
-    font-weight: 600;
-    color: var(--navy);
-    min-width: 220px;
+  .history-record-table .detail-task-title {
+    display: block;
+    min-width: 200px;
+    line-height: 1.5;
+  }
+  
+  .history-role {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--ink-2);
   }
   
   .history-custom-date {
     display: block;
     color: var(--muted);
     font-size: 11px;
-    margin-top: 3px;
+    margin-top: 4px;
+  }
+  
+  .history-timing-cell {
+    white-space: nowrap;
+    font-size: 13px;
   }
   
   .history-late {
-    color: #b91c1c;
+    color: var(--red);
     font-weight: 600;
   }
   
   .history-early,
   .history-on-time {
-    color: #0f766e;
+    color: var(--green);
     font-weight: 600;
+  }
+  
+  .history-no-timing {
+    color: var(--muted);
   }
   
   .history-footnote {
     color: var(--muted);
     font-size: 12px;
-    line-height: 1.6;
-    margin-top: 14px;
+    line-height: 1.65;
+    margin: 14px 0 0;
   }
   
   .history-empty {
-    padding: 24px;
+    padding: 36px 24px;
     color: var(--muted);
+    text-align: center;
   }
+  
+  /* ---------- Responsive layout ---------- */
+  
+  @media (max-width: 900px) {
+    .history-project-kpis {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  
+  @media (max-width: 600px) {
+    .history-project-kpis {
+      grid-template-columns: 1fr;
+    }
+  
+    .history-project-card {
+      padding: 18px;
+    }
+  
+    .history-project-card h2 {
+      font-size: 19px;
+    }
+  
+    .history-project-card .detail-metadata {
+      gap: 16px 24px;
+    }
+  }
+  
 
   /* ========================================
    ADMIN SETTINGS

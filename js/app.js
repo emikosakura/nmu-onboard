@@ -551,7 +551,17 @@
       if (sf) sf.addEventListener("change", function(){ state.statusFilter = sf.value; renderMain(false); renderSidebar(); });
     }
     function render(){ renderSidebar(); renderMain(false); }
-    function go(view){ state.view = view; state.addTaskOpen=false; render(); window.scrollTo({top:0}); }
+    function go(view) {
+        if (view === "history") {
+          historySelectedProject = null;
+        }
+      
+        state.view = view;
+        state.addTaskOpen = false;
+      
+        render();
+        window.scrollTo({top: 0});
+      }
 
     /* ================================================================
        WIZARD
@@ -1395,7 +1405,6 @@
 
         return;
       }
-      if (act==="hist-pick"){ state.histProject = el.dataset.id; renderMain(false); return; }
       if (act==="sync"){
         var now = new Date();
         state.lastSync = now.toLocaleDateString("en-US",{month:"short",day:"numeric"})+", "+now.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});
