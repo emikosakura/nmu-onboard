@@ -1455,60 +1455,64 @@
     });
 
     
-    /* Task completion — Airtable write-back */
-    document.addEventListener("change", async function(ev) {
-        var el = ev.target.closest("[data-act='toggle-task']");
-    
-        if (!el || el.disabled) return;
-    
-        var p = findProj(el.dataset.pid);
-        if (!p) return;
-    
-        var t = findTask(p, el.dataset.tid);
-        if (!t) return;
-    
-        var requestedDone = el.checked;
-    
+/* Task completion — Airtable write-back */
+document.addEventListener("change", async function(ev) {
+    var el = ev.target.closest("[data-act='toggle-task']");
+
+    if (!el || el.disabled) return;
+
+    var p = findProj(el.dataset.pid);
+    if (!p) return;
+
+    var t = findTask(p, el.dataset.tid);
+    if (!t) return;
+
+    var requestedDone = el.checked;
+
+    // Check permissions before saving
+    if (!canToggle(t)) {
         el.checked = t.done;
-    
-        if (!canToggle(t)) {
         toast("You do not have permission to update this task");
         return;
-        }
-    
-        if (pendingTaskUpdates.has(t.id)) {
-        toast("Please wait", "This task is being saved");
+    }
+
+    // Prevent duplicate updates
+    if (pendingTaskUpdates.has(t.id)) {
+        el.checked = t.done;
         return;
-        }
-    
-        el.disabled = true;
-    
-        try {
+    }
+
+    // Keep the checkbox visually updated while saving
+    el.disabled = true;
+    el.classList.add("is-saving");
+    el.title = "Saving to Airtable...";
+
+    try {
         await persistTaskUpdate(t.id, {
             done: requestedDone
         });
-    
+
         var scrollY = window.scrollY;
-    
+
         el.blur();
         render();
         window.scrollTo(0, scrollY);
-    
+
         toast(
             t.done ? "Task completed" : "Task reopened",
             "Changes saved to Airtable"
         );
-    
-        } catch (error) {
+
+    } catch (error) {
+        // Restore the previous state if saving fails
         el.checked = t.done;
         el.disabled = false;
-    
+        el.classList.remove("is-saving");
+        el.title = "";
+
         toast("Unable to update task", error.message);
-        }
-    });
-
-
-  
+    }
+});
 
     document.getElementById("scrim").addEventListener("click", closeGuide);
     document.addEventListener("keydown", function(ev) {
