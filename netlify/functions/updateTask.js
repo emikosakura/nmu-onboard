@@ -1,3 +1,4 @@
+
 "use strict";
 
 const { authenticate } = require("../lib/auth");
@@ -8,6 +9,11 @@ function requestError(message, statusCode) {
   const error = new Error(message);
   error.statusCode = statusCode;
   return error;
+}
+
+function isValidRecordId(id) {
+  return typeof id === "string" &&
+    /^rec[a-zA-Z0-9]{14}$/.test(id);
 }
 
 function isValidDate(value) {
@@ -41,7 +47,13 @@ function todayDate() {
   return `${values.year}-${values.month}-${values.day}`;
 }
 
-exports.handler = async function (event) {
+function effectiveRoleIds(fields) {
+  return fields["Use Custom Assignee"]
+    ? fields["Custom Assignee"] || []
+    : fields.Assignee || [];
+}
+
+exports.handler = async function(event) {
   const headers = {
     "Content-Type": "application/json",
     "Cache-Control": "no-store"
@@ -76,7 +88,7 @@ exports.handler = async function (event) {
 
     const user = await authenticate(token);
 
-    if (user.permission === "Viewer") {
+    if (!["Admin", "Contributor"].includes(user.permission)) {
       throw requestError(
         "You do not have permission to edit tasks.",
         403
@@ -103,10 +115,7 @@ exports.handler = async function (event) {
 
     const { taskId, updates } = body;
 
-    if (
-      typeof taskId !== "string" ||
-      !/^rec[a-zA-Z0-9]{14}$/.test(taskId)
-    ) {
+    if (!isValidRecordId(taskId)) {
       throw requestError("Invalid task ID.", 400);
     }
 
@@ -120,11 +129,12 @@ exports.handler = async function (event) {
     }
 
     const allowedUpdates = [
-        "done",
-        "status",
-        "customDue",
-        "priority",
-        "assignedRoleIds"
+      "done",
+      "status",
+      "customDue",
+      "priority",
+      "assignedRoleIds",
+      "restoreDefaultAssignee"
     ];
 
     for (const key of Object.keys(updates)) {
@@ -173,11 +183,12 @@ exports.handler = async function (event) {
     /* ---------- Enforce permissions ---------- */
 
     if (user.permission === "Contributor") {
-      const assignedRoles =
-        currentTask.fields.Assignee || [];
+      const assignedRoles = effectiveRoleIds(
+        currentTask.fields
+      );
 
       const isAssigned = assignedRoles.some(
-        id => user.roleIds.includes(id)
+        id => (user.roleIds || []).includes(id)
       );
 
       if (!isAssigned) {
@@ -203,54 +214,53 @@ exports.handler = async function (event) {
 
     const fields = {};
 
-    // Complete or reopen a task
-    
     const validStatuses = [
-        "Not Started",
-        "In Progress",
-        "Blocked",
-        "Complete"
+      "Not Started",
+      "In Progress",
+      "Blocked",
+      "Complete"
     ];
-    
+
     if ("done" in updates && "status" in updates) {
-        throw requestError(
+      throw requestError(
         "Provide either completion or status, not both.",
         400
-        );
+      );
     }
-    
+
+    // Complete or reopen a task.
     if ("done" in updates) {
-        if (typeof updates.done !== "boolean") {
+      if (typeof updates.done !== "boolean") {
         throw requestError(
-            "Completion status must be true or false.",
-            400
+          "Completion status must be true or false.",
+          400
         );
-        }
-    
-        fields["Task Status"] = updates.done
+      }
+
+      fields.Status = updates.done
         ? "Complete"
         : "Not Started";
-    
-        fields["Completed Date"] = updates.done
+
+      fields["Completed Date"] = updates.done
         ? currentTask.fields["Completed Date"] || todayDate()
         : null;
     }
-    
-    if ("status" in updates) {
-        if (!validStatuses.includes(updates.status)) {
-        throw requestError("Invalid task status.", 400);
-        }
-    
-        fields["Task Status"] = updates.status;
-    
-        fields["Completed Date"] =
-        updates.status === "Complete"
-            ? currentTask.fields["Completed Date"] || todayDate()
-            : null;
-    }
-  
 
-    // Override or restore the calculated deadline
+    // Change task status.
+    if ("status" in updates) {
+      if (!validStatuses.includes(updates.status)) {
+        throw requestError("Invalid task status.", 400);
+      }
+
+      fields.Status = updates.status;
+
+      fields["Completed Date"] =
+        updates.status === "Complete"
+          ? currentTask.fields["Completed Date"] || todayDate()
+          : null;
+    }
+
+    // Override or restore the calculated deadline.
     if ("customDue" in updates) {
       if (
         updates.customDue !== null &&
@@ -262,7 +272,7 @@ exports.handler = async function (event) {
       fields["Custom Due Date"] = updates.customDue;
     }
 
-    // Set or clear priority
+    // Set or clear priority.
     if ("priority" in updates) {
       const validPriorities = [
         "High",
@@ -278,16 +288,24 @@ exports.handler = async function (event) {
       fields.Priority = updates.priority;
     }
 
-    // Update linked Airtable roles
+    /* ---------- Assignment overrides ---------- */
+
+    if (
+      "assignedRoleIds" in updates &&
+      "restoreDefaultAssignee" in updates
+    ) {
+      throw requestError(
+        "Choose either a custom assignment or the default assignment.",
+        400
+      );
+    }
+
     if ("assignedRoleIds" in updates) {
       const ids = updates.assignedRoleIds;
 
       if (
         !Array.isArray(ids) ||
-        !ids.every(id =>
-          typeof id === "string" &&
-          /^rec[a-zA-Z0-9]{14}$/.test(id)
-        )
+        !ids.every(isValidRecordId)
       ) {
         throw requestError(
           "Invalid role assignments.",
@@ -297,7 +315,7 @@ exports.handler = async function (event) {
 
       const uniqueIds = [...new Set(ids)];
 
-      // Confirm that each role exists in the Roles table
+      // Confirm each selected role exists.
       for (const roleId of uniqueIds) {
         const roleResponse = await fetch(
           `${AIRTABLE_API_URL}/${AIRTABLE_BASE_ID}/Roles/${roleId}`,
@@ -317,9 +335,28 @@ exports.handler = async function (event) {
             502
           );
         }
+
+        await new Promise(
+          resolve => setTimeout(resolve, 250)
+        );
       }
 
-      fields.Assignee = uniqueIds;
+      // Never write to the computed Assignee field.
+      fields["Custom Assignee"] = uniqueIds;
+      fields["Use Custom Assignee"] = true;
+    }
+
+    // Restore the original template assignment.
+    if ("restoreDefaultAssignee" in updates) {
+      if (updates.restoreDefaultAssignee !== true) {
+        throw requestError(
+          "Invalid assignment reset.",
+          400
+        );
+      }
+
+      fields["Custom Assignee"] = [];
+      fields["Use Custom Assignee"] = false;
     }
 
     /* ---------- Save changes to Airtable ---------- */
@@ -333,7 +370,8 @@ exports.handler = async function (event) {
     if (!updateResponse.ok) {
       console.error(
         "Airtable update failed:",
-        updateResponse.status
+        updateResponse.status,
+        await updateResponse.text()
       );
 
       throw requestError(
@@ -343,10 +381,9 @@ exports.handler = async function (event) {
     }
 
     const updatedTask = await updateResponse.json();
+    const saved = updatedTask.fields;
 
     /* ---------- Return confirmed saved values ---------- */
-
-    const saved = updatedTask.fields;
 
     return respond(200, {
       success: true,
@@ -356,10 +393,12 @@ exports.handler = async function (event) {
           "Completed Date":
             saved["Completed Date"] || null,
 
-          "Status": saved.Status || "Not Complete",
-          "Task Status": saved["Task Status"] || (
-            saved["Completed Date"] ? "Complete" : "Not Started"
-        ),
+          "Status":
+            saved.Status || (
+              saved["Completed Date"]
+                ? "Complete"
+                : "Not Started"
+            ),
 
           "Due Date":
             saved["Due Date"] || null,
@@ -374,13 +413,22 @@ exports.handler = async function (event) {
             saved.Priority || null,
 
           "Assignee":
-            saved.Assignee || []
+            saved.Assignee || [],
+
+          "Custom Assignee":
+            saved["Custom Assignee"] || [],
+
+          "Use Custom Assignee":
+            Boolean(saved["Use Custom Assignee"])
         }
       }
     });
 
   } catch (error) {
-    console.error("updateTask failed:", error.message);
+    console.error(
+      "updateTask failed:",
+      error.message
+    );
 
     return respond(error.statusCode || 500, {
       success: false,

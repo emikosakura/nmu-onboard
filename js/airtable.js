@@ -1,5 +1,6 @@
 
 "use strict";
+
 let airtableCatalog = null;
 
 /* ---------- Airtable integration ---------- */
@@ -38,9 +39,36 @@ function normalizeAirtableDate(value) {
     return null;
   }
 
-  const match = value.match(/^\d{4}-\d{2}-\d{2}(?=$|T)/);
+  const match = value.match(
+    /^\d{4}-\d{2}-\d{2}(?=$|T)/
+  );
 
   return match ? match[0] : null;
+}
+
+/* ---------- Task status and assignment helpers ---------- */
+
+function getAirtableTaskStatus(fields) {
+  const validStatuses = [
+    "Not Started",
+    "In Progress",
+    "Blocked",
+    "Complete"
+  ];
+
+  if (validStatuses.includes(fields.Status)) {
+    return fields.Status;
+  }
+
+  return fields["Completed Date"]
+    ? "Complete"
+    : "Not Started";
+}
+
+function getEffectiveAssignedRoleIds(fields) {
+  return fields["Use Custom Assignee"]
+    ? fields["Custom Assignee"] || []
+    : fields.Assignee || [];
 }
 
 /* ---------- Convert Airtable session to project ---------- */
@@ -66,7 +94,7 @@ function airtableSessionToProject(session) {
     actual: {},
     activity: [],
 
-    tasks: session.tasks.map(function (task) {
+    tasks: session.tasks.map(function(task) {
       return {
         id: task.id,
         title: task.title,
@@ -75,6 +103,9 @@ function airtableSessionToProject(session) {
 
         assignedRoles: task.assignedRoles,
         assignedRoleIds: task.assignedRoleIds,
+        defaultAssignedRoleIds:
+          task.defaultAssignedRoleIds,
+        useCustomAssignee: task.useCustomAssignee,
 
         due: task.due,
         originalDue: task.originalDue,
@@ -131,9 +162,15 @@ function mapAirtableData(data) {
 
   const workTasks = data.Work.map(record => {
     const fields = record.fields;
-    const step = stepsById.get(fields.Steps?.[0]);
 
-    const assignedRoleIds = fields.Assignee || [];
+    const step = stepsById.get(
+      fields.Steps?.[0]
+    );
+
+    const assignedRoleIds =
+      getEffectiveAssignedRoleIds(fields);
+
+    const status = getAirtableTaskStatus(fields);
 
     return {
       id: record.id,
@@ -142,6 +179,7 @@ function mapAirtableData(data) {
         "Untitled task",
 
       due: normalizeAirtableDate(
+        fields["Custom Due Date"] ||
         fields["Effective Due Date"] ||
         fields["Due Date"]
       ),
@@ -160,13 +198,8 @@ function mapAirtableData(data) {
 
       priority: fields.Priority || "",
 
-      status: fields["Task Status"] || (
-        fields["Completed Date"] ? "Complete" : "Not Started"
-      ),
-      
-      done: fields["Task Status"]
-        ? fields["Task Status"] === "Complete"
-        : Boolean(fields["Completed Date"]),
+      status: status,
+      done: status === "Complete",
 
       notes: fields.Notes || "",
 
@@ -175,6 +208,12 @@ function mapAirtableData(data) {
       assignedRoles: assignedRoleIds.map(
         id => rolesById.get(id) || "Unknown role"
       ),
+
+      defaultAssignedRoleIds:
+        fields.Assignee || [],
+
+      useCustomAssignee:
+        Boolean(fields["Use Custom Assignee"]),
 
       sessionIds: fields.Session || []
     };
@@ -198,14 +237,18 @@ function mapAirtableData(data) {
 
     return {
       id: session.id,
+
       name: buildAirtableProjectName(
         session.fields,
         site,
         region
       ),
-      
-      programType: session.fields["Program Type"] || "",
-      templateId: session.fields.Template?.[0] || null,
+
+      programType:
+        session.fields["Program Type"] || "",
+
+      templateId:
+        session.fields.Template?.[0] || null,
 
       region: region?.Name || "",
       city: region?.City || "",
@@ -233,7 +276,6 @@ function mapAirtableData(data) {
     rolesById
   };
 }
-
 
 /* ---------- Airtable task write-back ---------- */
 
@@ -272,10 +314,21 @@ async function updateAirtableTask(taskId, updates) {
   return data.task;
 }
 
+/* ---------- Apply confirmed saved task values ---------- */
+
 function applySavedTask(savedTask) {
   const fields = savedTask.fields;
 
-  // Update every occurrence of this Airtable task
+  // Keep the cached Airtable record synchronized.
+  const cachedRecord = airtableCatalog?.Work?.find(
+    record => record.id === savedTask.id
+  );
+
+  if (cachedRecord) {
+    Object.assign(cachedRecord.fields, fields);
+  }
+
+  // Update every occurrence of this task.
   allTasks().forEach(function(x) {
     const t = x.t;
 
@@ -285,10 +338,8 @@ function applySavedTask(savedTask) {
       fields["Completed Date"]
     );
 
-    t.status = fields["Task Status"] || (
-        t.completedDate ? "Complete" : "Not Started"
-    );
-      
+    t.status = getAirtableTaskStatus(fields);
+
     t.done = t.status === "Complete";
     t.started = t.status === "In Progress";
     t.blocked = t.status === "Blocked";
@@ -302,21 +353,32 @@ function applySavedTask(savedTask) {
     );
 
     t.due = normalizeAirtableDate(
+      fields["Custom Due Date"] ||
       fields["Effective Due Date"] ||
       fields["Due Date"]
     );
 
     t.pri = fields.Priority || "";
 
-    t.assignedRoleIds = fields.Assignee || [];
+    t.assignedRoleIds =
+      getEffectiveAssignedRoleIds(fields);
 
     t.assignedRoles = t.assignedRoleIds.map(
-      id => airtableRolesById.get(id) || "Unknown role"
+      id => airtableRolesById.get(id) ||
+        "Unknown role"
     );
+
+    t.defaultAssignedRoleIds =
+      fields.Assignee || [];
+
+    t.useCustomAssignee =
+      Boolean(fields["Use Custom Assignee"]);
   });
 
   state.lastSync = new Date().toLocaleString();
 }
+
+/* ---------- Persist task updates ---------- */
 
 async function persistTaskUpdate(taskId, updates) {
   if (pendingTaskUpdates.has(taskId)) {
@@ -340,51 +402,49 @@ async function persistTaskUpdate(taskId, updates) {
   }
 }
 
-
 /* ---------- Automatic project naming ---------- */
 
 function buildAirtableProjectName(
-    sessionFields,
-    site,
-    region
-  ) {
-    const programType =
-      sessionFields["Program Type"] || "";
-  
-    // Preserve original names for existing sessions
-    // that do not yet have a program type.
-    if (!programType) {
-      return sessionFields["Session Name"] ||
-        "Unnamed Project";
-    }
-  
-    const type = programType.includes("(SSS)")
-      ? "SSS"
-      : programType.includes("(LTS)")
-        ? "LTS"
-        : programType;
-  
-    const siteName =
-      site?.["Program Name"] || "";
-  
-    const location = [
-      region?.City,
-      region?.State
-    ].filter(Boolean).join(", ");
-  
-    const startDate = normalizeAirtableDate(
-      sessionFields["Start Date"]
-    );
-  
-    const dateLabel = startDate
-      ? fmtYr(d(startDate))
-      : "";
-  
-    return [
-      type,
-      siteName,
-      location,
-      dateLabel
-    ].filter(Boolean).join(" — ");
+  sessionFields,
+  site,
+  region
+) {
+  const programType =
+    sessionFields["Program Type"] || "";
+
+  // Preserve original names for existing sessions
+  // that do not yet have a program type.
+  if (!programType) {
+    return sessionFields["Session Name"] ||
+      "Unnamed Project";
   }
-  
+
+  const type = programType.includes("(SSS)")
+    ? "SSS"
+    : programType.includes("(LTS)")
+      ? "LTS"
+      : programType;
+
+  const siteName =
+    site?.["Program Name"] || "";
+
+  const location = [
+    region?.City,
+    region?.State
+  ].filter(Boolean).join(", ");
+
+  const startDate = normalizeAirtableDate(
+    sessionFields["Start Date"]
+  );
+
+  const dateLabel = startDate
+    ? fmtYr(d(startDate))
+    : "";
+
+  return [
+    type,
+    siteName,
+    location,
+    dateLabel
+  ].filter(Boolean).join(" — ");
+}
