@@ -35,33 +35,7 @@ function renderAdmin() {
 
     return h;
   }
-
-  const active = adminUsers.filter(user =>
-    user.status === "Active" &&
-    ["Admin", "Contributor", "Viewer"]
-      .includes(user.permission)
-  );
-
-  const admins = active.filter(user =>
-    user.permission === "Admin"
-  );
-
-  h += '<div class="admin-stats">';
-
-  h += adminStat(
-    "Total Users", adminUsers.length, "grid"
-  );
-
-  h += adminStat(
-    "Active Users", active.length, "checkc"
-  );
-
-  h += adminStat(
-    "Administrators", admins.length, "gear"
-  );
-
-  h += '</div>';
-
+  
   h += '<div class="card admin-card">';
 
   h += '<div class="admin-card-head">';
