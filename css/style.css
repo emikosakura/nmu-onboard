@@ -2553,4 +2553,289 @@
       gap: 16px;
     }
   }
+
+
+/* ================================================================
+   TEMPLATES — Updated list and editor
+   ================================================================ */
+
+/* ---------- Page header ---------- */
+
+.templates-page .page-head .head-actions {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  
+  .templates-page .tpl-back {
+    margin-bottom: 12px;
+  }
+  
+  /* ---------- Summary cards ---------- */
+  
+  .tpl-kpis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  
+  /* ---------- Template cards ---------- */
+  
+  .templates-page .tpl-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+  }
+  
+  .templates-page .tpl-card {
+    display: flex;
+    flex-direction: column;
+    padding: 22px;
+    min-width: 0;
+  }
+  
+  .templates-page .tpl-card-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  
+  .templates-page .tpl-card-head h2 {
+    margin: 0;
+    font-size: 19px;
+    color: var(--navy);
+    font-weight: 800;
+    overflow-wrap: anywhere;
+  }
+  
+  .templates-page .tpl-card-head .pill {
+    flex-shrink: 0;
+  }
+  
+  .tpl-card-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin: 24px 0;
+  }
+  
+  .tpl-card-stats > div {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  
+  .tpl-card-stats strong {
+    font-size: 23px;
+    font-weight: 800;
+    color: var(--navy);
+    line-height: 1.2;
+  }
+  
+  .tpl-card-stats span {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  
+  .tpl-card-footer {
+    margin-top: auto;
+    padding-top: 16px;
+    border-top: 1px solid var(--line-2);
+    flex-wrap: wrap;
+  }
+  
+  .templates-page .tpl-empty {
+    grid-column: 1 / -1;
+    padding: 36px 24px;
+    text-align: center;
+    color: var(--muted);
+  }
+  
+  /* ---------- Template editor ---------- */
+  
+  .templates-page .tpl-settings {
+    margin-bottom: 0;
+  }
+  
+  .templates-page .detail-task-heading {
+    align-items: center;
+  }
+  
+  .templates-page .detail-task-heading .tpl-card-actions {
+    margin-left: auto;
+    flex-wrap: wrap;
+  }
+  
+  .templates-page #tplError:empty {
+    display: none;
+  }
+  
+  /* ---------- Template task table ---------- */
+  
+  .tpl-task-table {
+    width: 100%;
+    min-width: 850px;
+  }
+  
+  .tpl-task-table th:first-child {
+    width: 48%;
+    text-align: left;
+  }
+  
+  .tpl-task-table th:nth-child(2) {
+    width: 23%;
+  }
+  
+  .tpl-task-table th:nth-child(3) {
+    width: 19%;
+  }
+  
+  .tpl-task-table th:last-child {
+    width: 10%;
+    text-align: center;
+  }
+  
+  .tpl-task-table td {
+    vertical-align: middle;
+  }
+  
+  .tpl-task-table .detail-task-title {
+    display: block;
+    line-height: 1.5;
+    min-width: 180px;
+  }
+  
+  .tpl-table-role {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+  
+  .tpl-deadline-cell {
+    font-size: 13px;
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+  
+  .tpl-table-muted {
+    color: var(--muted);
+    font-size: 13px;
+  }
+  
+  .tpl-dependency-count {
+    font-size: 13px;
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+  
+  /* ---------- Task action buttons ---------- */
+  
+  .tpl-table-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  
+  .tpl-table-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: transparent;
+    cursor: pointer;
+    transition:
+      background .15s ease,
+      border-color .15s ease;
+  }
+  
+  .tpl-table-edit {
+    color: #2c3185;
+  }
+  
+  .tpl-table-edit:hover {
+    background: #eef0fa;
+  }
+  
+  .tpl-table-remove {
+    color: var(--red);
+  }
+  
+  .tpl-table-remove:hover {
+    background: var(--red-bg);
+  }
+  
+  .tpl-table-action:focus-visible {
+    outline: 2px solid #2c3185;
+    outline-offset: 2px;
+  }
+  
+  .tpl-table-action:disabled {
+    opacity: .45;
+    cursor: default;
+  }
+  
+  /* ---------- Responsive layout ---------- */
+  
+  @media (max-width: 1000px) {
+    .templates-page .tpl-list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  
+  @media (max-width: 900px) {
+    .tpl-kpis {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  
+  @media (max-width: 600px) {
+    .tpl-kpis,
+    .templates-page .tpl-list {
+      grid-template-columns: 1fr;
+    }
+  
+    .templates-page .tpl-card {
+      padding: 18px;
+    }
+  
+    .templates-page .detail-task-heading .tpl-card-actions {
+      margin-left: 0;
+    }
+  }
+  
+  /* Fix template task table alignment */
+.tpl-task-table {
+    display: table;
+    width: 100%;
+    table-layout: fixed;
+  }
+  
+  .tpl-task-table thead {
+    display: table-header-group;
+  }
+  
+  .tpl-task-table #tplTaskList {
+    display: table-row-group;
+    width: auto;
+  }
+  
+  .tpl-task-table tr {
+    display: table-row;
+  }
+  
+  .tpl-task-table th,
+  .tpl-task-table td {
+    display: table-cell;
+    text-align: left;
+  }
+  
+  .tpl-task-table th:last-child {
+    text-align: center;
+  }
   

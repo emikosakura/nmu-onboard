@@ -21,6 +21,8 @@ function createTemplateDraft(templateId = null, duplicate = false) {
       : source?.fields.Status || "Active",
     tasks: tasks,
     search: "",
+    roleFilter: "",
+    taskSort: "deadline-asc",
     error: "",
     editingTask: null,
     importOpen: false,
@@ -592,13 +594,9 @@ document.addEventListener("input", function(event) {
 
   if (el.id === "tplSearch") {
     templateDraft.search = el.value;
-
-    const list = document.getElementById("tplTaskList");
-
-    if (list) {
-      list.innerHTML = renderTemplateTaskList();
-    }
-
+  
+    refreshTemplateTaskRows();
+  
     return;
   }
 
