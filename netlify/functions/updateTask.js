@@ -129,13 +129,14 @@ exports.handler = async function(event) {
     }
 
     const allowedUpdates = [
-      "done",
-      "status",
-      "customDue",
-      "priority",
-      "assignedRoleIds",
-      "restoreDefaultAssignee"
-    ];
+        "done",
+        "status",
+        "customDue",
+        "priority",
+        "assignedRoleIds",
+        "restoreDefaultAssignee",
+        "documentLinks"
+      ];
 
     for (const key of Object.keys(updates)) {
       if (!allowedUpdates.includes(key)) {
@@ -199,7 +200,7 @@ exports.handler = async function(event) {
       }
 
       const adminOnlyUpdate = Object.keys(updates).some(
-        key => !["done", "status"].includes(key)
+        key => !["done", "status", "documentLinks"].includes(key)
       );
 
       if (adminOnlyUpdate) {
@@ -213,6 +214,60 @@ exports.handler = async function(event) {
     /* ---------- Prepare Airtable fields ---------- */
 
     const fields = {};
+
+    if ("documentLinks" in updates) {
+        const links = updates.documentLinks;
+      
+        if (!Array.isArray(links) || links.length > 20) {
+          throw requestError("Invalid document links.", 400);
+        }
+      
+        const validatedLinks = links.map(link => {
+          if (
+            !link ||
+            typeof link.name !== "string" ||
+            typeof link.url !== "string"
+          ) {
+            throw requestError("Invalid document link.", 400);
+          }
+      
+          const name = link.name.trim();
+          const url = link.url.trim();
+      
+          if (!name || name.length > 150 || url.length > 2048) {
+            throw requestError("Invalid document name or URL.", 400);
+          }
+      
+          let parsed;
+      
+          try {
+            parsed = new URL(url);
+          } catch {
+            throw requestError("Enter a valid Google Drive URL.", 400);
+          }
+      
+          if (
+            parsed.protocol !== "https:" ||
+            !["drive.google.com", "docs.google.com"]
+              .includes(parsed.hostname) ||
+            parsed.username ||
+            parsed.password ||
+            parsed.port
+          ) {
+            throw requestError(
+              "Only Google Drive and Google Docs links are allowed.",
+              400
+            );
+          }
+      
+          return {
+            name,
+            url: parsed.href
+          };
+        });
+      
+        fields["Document Links"] = JSON.stringify(validatedLinks);
+      }
 
     const validStatuses = [
       "Not Started",
@@ -411,6 +466,10 @@ exports.handler = async function(event) {
 
           "Priority":
             saved.Priority || null,
+            
+        
+        "Document Links":
+            saved["Document Links"] || "",
 
           "Assignee":
             saved.Assignee || [],

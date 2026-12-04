@@ -553,6 +553,10 @@ const fromProjectDetail =
       <p>${esc(t.note || "No additional notes.")}</p>
     </div>
 
+    <div id="taskDocumentsSection">
+        ${renderTaskDocuments(t)}
+    </div>
+
     <div class="mywork-dialog-footer">
       <button type="button"
         class="btn btn-ghost"
@@ -590,7 +594,9 @@ const fromProjectDetail =
       go("project-detail");
     });
 
-  dialog.showModal();
+    bindTaskDocuments(dialog, t);
+
+    dialog.showModal();
 }
 
 /* ---------- Update filtered results ---------- */

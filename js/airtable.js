@@ -3,6 +3,39 @@
 
 let airtableCatalog = null;
 
+function parseDocumentLinks(value) {
+    try {
+      const links = JSON.parse(value || "[]");
+  
+      if (!Array.isArray(links)) return [];
+  
+      return links.filter(link => {
+        try {
+          if (
+            !link ||
+            typeof link.name !== "string" ||
+            typeof link.url !== "string"
+          ) return false;
+  
+          const url = new URL(link.url);
+  
+          return (
+            url.protocol === "https:" &&
+            ["drive.google.com", "docs.google.com"]
+              .includes(url.hostname) &&
+            !url.username &&
+            !url.password &&
+            !url.port
+          );
+        } catch {
+          return false;
+        }
+      });
+    } catch {
+      return [];
+    }
+  }
+
 /* ---------- Airtable integration ---------- */
 
 async function loadAirtableData() {
@@ -120,6 +153,7 @@ function airtableSessionToProject(session) {
         blocked: task.status === "Blocked",
 
         note: task.notes,
+        documentLinks: task.documentLinks || [],
         doc: null,
         comments: []
       };
@@ -203,6 +237,10 @@ function mapAirtableData(data) {
       done: status === "Complete",
 
       notes: fields.Notes || "",
+
+      documentLinks: parseDocumentLinks(
+        fields["Document Links"]
+      ),
 
       assignedRoleIds: assignedRoleIds,
 
@@ -360,6 +398,12 @@ function applySavedTask(savedTask) {
     );
 
     t.pri = fields.Priority || "";
+
+    if ("Document Links" in fields) {
+        t.documentLinks = parseDocumentLinks(
+          fields["Document Links"]
+        );
+      }
 
     t.assignedRoleIds =
       getEffectiveAssignedRoleIds(fields);

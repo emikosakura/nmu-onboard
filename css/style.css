@@ -3336,3 +3336,136 @@
       gap: 10px;
     }
   }
+
+  /* ---------- Task document links ---------- */
+
+.task-documents {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+  }
+  
+  .task-documents-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  
+  .task-documents-heading h3 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  
+  .task-document-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  
+  .task-document-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+  }
+  
+  .task-document-link {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    flex: 1;
+    min-width: 0;
+    color: #2c3185;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  
+  .task-document-link span {
+    overflow-wrap: anywhere;
+  }
+  
+  .task-document-link svg {
+    flex-shrink: 0;
+  }
+  
+  .task-document-link:hover {
+    text-decoration: underline;
+  }
+  
+  .task-document-external {
+    color: var(--muted);
+    font-size: 14px;
+  }
+  
+  .task-document-row button {
+    flex-shrink: 0;
+    font-size: 12px;
+  }
+  
+  .task-document-remove {
+    color: var(--red);
+  }
+  
+  .task-documents-empty {
+    color: var(--muted);
+    font-size: 13px;
+    margin: 4px 0;
+  }
+  
+  .task-document-hint {
+    color: var(--muted);
+    font-size: 11px;
+    margin-top: 10px;
+  }
+  
+  .task-document-editor {
+    margin-top: 12px;
+    padding: 14px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+  
+  .task-document-editor label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-2);
+    margin-bottom: 5px;
+  }
+  
+  .task-document-editor input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 9px 10px;
+    margin-bottom: 12px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: #fff;
+    font: inherit;
+    font-size: 13px;
+  }
+  
+  .task-document-editor-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  
+  .task-document-error {
+    color: var(--red);
+    font-size: 12px;
+    margin-top: 8px;
+  }
+  
+  .task-document-error:empty {
+    display: none;
+  }
