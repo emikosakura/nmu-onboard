@@ -13,36 +13,72 @@
   </head>
   <body>
     
-    <!-- ======== ROLE PICKER ======== -->
-    <div class="overlay" id="roleOverlay">
-      <div class="modal pad" role="dialog" aria-modal="true" aria-label="Choose a role">
-        <div style="display:flex;align-items:center;gap:11px">
-          <div class="brand-mark">
-            <img src="images/nmu-logo.png" alt="NMU Logo">
-          </div>
-          <div>
-            <h2>Welcome to NMU OnBoard</h2>
-          </div>
-        </div>
-        <p class="lede">
-          The onboarding management platform for
-          <b>No More Under</b>.
-          Sign in with your approved Google account
+  
+  <!-- ======== LOGIN SCREEN ======== -->
+  <div class="overlay" id="roleOverlay">
+    <div class="login-wrapper">
+
+      <div class="login-card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="loginTitle">
+
+        <img
+          class="login-logo"
+          src="images/nmu-logo.png"
+          alt="No More Under Logo"
+        />
+
+        <h1 id="loginTitle">NMU OnBoard</h1>
+
+        <p class="login-subtitle">
+          Onboarding Management System
+        </p>
+
+        <div class="login-divider"></div>
+
+        <h2>Welcome to OnBoard</h2>
+
+        <p class="login-description">
+          Sign in with your authorized Google account
           to access your onboarding workspace.
         </p>
-        
+
         <div id="googleSignIn"></div>
-        
+
         <div id="authMessage" role="status"></div>
-        
-        <p class="kbd-hint" style="margin-top:18px">
-          Access is restricted to authorized NMU users.
-        </p>
-        <div id="googleSignIn"></div>
-        <div id="authMessage" role="status"></div>
-        <div class="role-grid" id="roleGrid"></div>
+
+        <div class="login-access-note">
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true">
+            <rect x="3" y="11" width="18" height="11" rx="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+
+          <span>
+            Restricted to authorized NMU users
+          </span>
+        </div>
+
+        <div id="roleGrid" hidden></div>
+
       </div>
+
+      <p class="login-footer">
+        No More Under &middot; OnBoard
+      </p>
+
     </div>
+  </div>
+
 
 
     <!-- ======== APP SHELL ======== -->
