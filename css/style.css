@@ -1965,4 +1965,270 @@
     }
   }
   
+
+/* ================================================================
+   PROJECT DETAILS
+   ================================================================ */
+
+.detail-navigation {
+    align-items: center;
+    margin-bottom: 16px;
+  }
+  
+  .detail-navigation > .link-btn {
+    font-size: 13.5px;
+  }
+  
+  .detail-overview {
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+  
+  .detail-overview-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  
+  .detail-overview h1 {
+    margin: 7px 0 0;
+    color: var(--navy);
+    font-size: 27px;
+    font-weight: 800;
+    letter-spacing: -.02em;
+    overflow-wrap: anywhere;
+  }
+  
+  .detail-metadata {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px 40px;
+    margin-top: 24px;
+  }
+  
+  .detail-metadata > div {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  
+  .detail-metadata span {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 500;
+  }
+  
+  .detail-metadata strong {
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  
+  .detail-progress-section {
+    border-top: 1px solid var(--line-2);
+    padding-top: 20px;
+    margin-top: 24px;
+  }
+  
+  .detail-progress-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  
+  .detail-progress-label strong {
+    font-size: 13px;
+    color: var(--navy);
+  }
+  
+  .detail-progress-label span {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  
+  .detail-progress-section .prog .track {
+    height: 10px;
+    border-radius: 6px;
+  }
+  
+  .detail-progress-section .project-progress {
+    height: 10px;
+  }
+  
+  /* ---------- Task section ---------- */
+  
+  .detail-task-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin: 26px 0 16px;
+  }
+  
+  .detail-task-heading h2 {
+    color: var(--navy);
+    font-size: 21px;
+    font-weight: 800;
+    margin: 0;
+  }
+  
+  .detail-task-heading p {
+    color: var(--muted);
+    font-size: 13px;
+    margin: 5px 0 0;
+  }
+  
+  .detail-page .perm-note {
+    margin-bottom: 16px;
+  }
+  
+  /* ---------- Task table ---------- */
+  
+  .detail-table-scroll {
+    width: 100%;
+    overflow-x: auto;
+  }
+  
+  .detail-task-table {
+    width: 100%;
+    min-width: 850px;
+  }
+  
+  .detail-task-table th {
+    background: #fafbfd;
+  }
+  
+  .detail-task-table td {
+    padding: 14px 16px;
+  }
+  
+  .detail-task-table th:first-child,
+  .detail-checkbox-cell {
+    width: 50px;
+    text-align: center;
+  }
+  
+  .detail-checkbox-cell .cbx {
+    vertical-align: middle;
+  }
+  
+  .detail-task-title {
+    display: block;
+    min-width: 180px;
+    color: var(--navy);
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+  
+  .detail-task-completed .detail-task-title {
+    color: var(--muted);
+    text-decoration: line-through;
+    font-weight: 500;
+  }
+  
+  .detail-task-roles {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 115px;
+    color: var(--ink-2);
+    font-size: 12.5px;
+    line-height: 1.4;
+  }
+  
+  .detail-due-date {
+    color: var(--ink-2);
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  
+  .detail-muted {
+    color: var(--muted);
+  }
+  
+  .pill.detail-blue {
+    background: #eaf1ff;
+    color: #315eb5;
+  }
+  
+  .detail-edit-cell {
+    text-align: center;
+    width: 60px;
+  }
+  
+  .detail-task-table tbody tr:hover {
+    background: #fafcfe;
+  }
+  
+  /* ---------- New Task form ---------- */
+  
+  .detail-new-task {
+    padding: 20px;
+    margin: 0 0 18px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+  
+  .detail-new-task h3 {
+    margin: 0 0 18px;
+    color: var(--navy);
+    font-size: 16px;
+    font-weight: 700;
+  }
+  
+  .detail-new-task-fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 12px;
+  }
+  
+  .detail-new-task-fields label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  
+  .detail-new-task .nt-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  
+  /* ---------- Responsive layout ---------- */
+  
+  @media (max-width: 700px) {
+    .detail-overview {
+      padding: 18px;
+    }
+  
+    .detail-overview h1 {
+      font-size: 23px;
+    }
+  
+    .detail-metadata {
+      flex-direction: column;
+      gap: 16px;
+    }
+  
+    .detail-new-task-fields {
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+  
+    .detail-task-heading h2 {
+      font-size: 19px;
+    }
+  }
+  
   

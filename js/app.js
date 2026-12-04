@@ -497,193 +497,6 @@
         return '<span class="pill green"><i></i>Completed</span>';
       }
 
-    function renderProjectPanel(){
-      var p = findProj(state.selectedProject) || projects[0];
-      if (!p) return "";
-      var r = role(), idx = projStageIdx(p), complete = projComplete(p);
-      var h = '<div class="card panel" id="projectPanel">';
-      h += '<div class="panel-eyebrow">PROJECT DETAIL</div>';
-      h += '<h2>'+esc(p.name)+'</h2>';
-      h += '<div class="meta">';
-      if (p.start) {
-        h += 'Session start: ' + fmt(d(p.start));
-      }
-
-      if (p.end) {
-        h += ' · Session end: ' + fmt(d(p.end));
-      }
-
-      h += '</div>';
-
-      /* tasks */
-
-      // Get unique assigned roles from Airtable tasks
-      var availableRoles = [...new Set(
-        p.tasks.flatMap(function(t) {
-          return t.assignedRoles || [];
-        })
-      )].sort();
-
-      var selectedRole = state.projectRoleFilter || "All Roles";
-
-      // TASKS heading and role filter on the same row
-      h += '<div class="panel-sec">';
-      h += '<div class="panel-sec-head" style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;">';
-
-      h += '<h3>TASKS</h3>';
-
-      h += '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">';
-      h += '<label for="projectRoleFilter" style="font-size:13px;font-weight:600;">Assigned Role:</label>';
-
-      h += '<select class="select" id="projectRoleFilter">';
-      h += '<option value="All Roles">All Roles</option>';
-
-      availableRoles.forEach(function(roleName) {
-        h += '<option value="' + esc(roleName) + '"' +
-          (selectedRole === roleName ? ' selected' : '') +
-          '>' + esc(roleName) + '</option>';
-      });
-
-      h += '</select>';
-
-      if (r.can.addTask) {
-        h += '<button class="btn btn-teal btn-sm" data-act="toggle-add-task">'+icon("plus",15)+' New Task</button>';
-      }
-
-      h += '</div>'; // Close filter container
-      h += '</div>'; // Close panel-sec-head
-
-      if (
-        state.addTaskOpen &&
-        authenticatedUser?.permission === "Admin"
-      ) {
-        h += '<div class="add-task-form">';
-      
-        h += '<label for="ntTitle">Task Title</label>';
-        h += '<input id="ntTitle" type="text" placeholder="Task title" maxlength="500">';
-      
-        h += '<label>Assigned Roles</label>';
-        h += '<div class="nt-role-list">';
-      
-        const taskRoles = Array.from(
-          airtableRolesById.entries()
-        ).sort((a, b) => a[1].localeCompare(b[1]));
-      
-        taskRoles.forEach(function([roleId, roleName]) {
-          h += '<label class="nt-role-option">';
-          h += '<input type="checkbox" name="ntRoles" ';
-          h += 'value="' + esc(roleId) + '">';
-          h += '<span>' + esc(roleName) + '</span>';
-          h += '</label>';
-        });
-      
-        h += '</div>';
-      
-        h += '<label for="ntDue">Due Date</label>';
-        h += '<input type="date" id="ntDue" class="select">';
-      
-        h += '<label for="ntPriority">Priority</label>';
-        h += '<select id="ntPriority">';
-        h += '<option value="">No priority</option>';
-        h += '<option value="High">High</option>';
-        h += '<option value="Medium">Medium</option>';
-        h += '<option value="Low">Low</option>';
-        h += '</select>';
-      
-        h += '<div class="nt-actions">';
-      
-        h += '<button class="btn btn-teal btn-sm" ';
-        h += 'data-act="add-task" data-id="' +
-          esc(p.id) + '">Add task</button>';
-      
-        h += '<button class="btn btn-ghost btn-sm" ';
-        h += 'data-act="toggle-add-task">Cancel</button>';
-      
-        h += '</div></div>';
-      }
-      
-      var filteredTasks = p.tasks.filter(function(t) {
-        return selectedRole === "All Roles" ||
-          (t.assignedRoles || []).includes(selectedRole);
-      });
-
-      // Sort tasks by due date (earliest first)
-      filteredTasks.sort(function(a, b) {
-        return d(a.due) - d(b.due);
-      });
-
-      h += '<div style="font-size:12px;color:var(--muted);margin-bottom:10px;">';
-      h += 'Showing ' + filteredTasks.length + ' of ' + p.tasks.length + ' tasks';
-      h += '</div>';
-
-      filteredTasks.forEach(function(t){
-        var can = canToggle(t);
-        var dueCls = (!t.done && d(t.due)<TODAY) ? "t-due overdue" : "t-due";
-        h += '<div class="task-row"><input type="checkbox" class="cbx" data-act="toggle-task" data-pid="'+p.id+'" data-tid="'+t.id+'" '+(t.done?"checked":"")+(can?"":" disabled")+' aria-label="'+esc(t.title)+'" title="'+(can?"Mark task "+(t.done?"not done":"done"):(state.role==="viewer"?"Read-only for host partners":"Only "+PEOPLE[t.who].name+" or Dana can check this off"))+'">';
-        h += '<span class="t-title'+(t.done?" done":"")+'">'+esc(t.title)+'</span>';
-        h += '<span class="'+dueCls+'">'+fmt(d(t.due))+'</span>';
-        h += '<span style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:12px;color:var(--ink-2);min-width:160px;text-align:right;">';
-        if (t.assignedRoles && t.assignedRoles.length) {
-          t.assignedRoles.forEach(function(roleName) {
-            h += '<span>' + esc(roleName) + '</span>';
-          });
-        } else {
-          h += '<span>Unassigned</span>';
-        }
-
-        h += '</span>';
-
-        // Only Program Managers can edit task details
-        if (state.role === "pm") {
-          h += '<button type="button" class="task-edit-btn" ' +
-            'data-act="edit-task" ' +
-            'data-pid="' + p.id + '" ' +
-            'data-tid="' + t.id + '" ' +
-            'title="Edit task" aria-label="Edit task">' +
-            '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
-            '<path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>' +
-            '<path d="M16 5l3 3"/>' +
-            '<path d="M21 3a2.1 2.1 0 0 0-3 0L9 12l-1 4 4-1 9-9a2.1 2.1 0 0 0 0-3z"/>' +
-            '</svg>' +
-            '</button>';
-        }
-
-        h += '</div>';
-      });
-      if (state.role==="member") h += '<p class="kbd-hint" style="margin:10px 0 0">You can check off tasks assigned to you. Others are owned by teammates.</p>';
-      h += '</div>';
-
-      /* documents */
-      h += '<div class="panel-sec"><h3 style="font-size:11px;letter-spacing:.12em;color:var(--muted);margin:0 0 10px">DOCUMENTS</h3>';
-      if (!p.docs.length) h += '<p style="color:var(--muted);font-size:13px;margin:0">No documents yet — they land here from Google Drive as the site uploads them.</p>';
-      p.docs.forEach(function(doc){
-        h += '<div class="doc-row"><span class="doc-ic">GD</span><div><div class="d-name">'+esc(doc.name)+'</div><div class="d-meta">'+esc(doc.meta)+'</div></div><button class="open" data-act="open-doc" data-name="'+esc(doc.name)+'">Open ↗</button></div>';
-      });
-      h += '</div>';
-
-      /* notes — NMU staff only */
-      if (state.role !== "viewer") {
-        h += '<div class="panel-sec"><h3 style="font-size:11px;letter-spacing:.12em;color:var(--muted);margin:0 0 10px">INTERNAL NOTES</h3>';
-
-        if (r.can.notes) {
-          h += '<textarea class="note-edit" id="noteEdit" aria-label="Internal notes">'+esc(p.note)+'</textarea>';
-          h += '<div style="margin-top:8px;display:flex;gap:8px;align-items:center"><button class="btn btn-ghost btn-sm" data-act="save-note" data-id="'+p.id+'">Save note</button><span class="kbd-hint">Prototype only — changes reset on refresh</span></div>';
-        } else {
-          h += '<div class="note-box">'+esc(p.note)+'</div>';
-        }
-
-        h += '</div>';
-      }
-
-      /* activity */
-      h += '<div class="panel-sec"><h3 style="font-size:11px;letter-spacing:.12em;color:var(--muted);margin:0 0 8px">ACTIVITY</h3>';
-      p.activity.slice(0,6).forEach(function(a){
-        h += '<div class="activity-item"><span class="a-dot"></span><div><b>'+esc(PEOPLE[a.who].name.split(" ")[0])+'</b> '+esc(a.text)+' <span class="when">· '+esc(a.when)+'</span></div></div>';
-      });
-      h += '</div></div>';
-      return h;
-    }
-
     /* ================================================================
        RENDER — Reminders
        ================================================================ */
@@ -715,40 +528,6 @@
       return h;
     }
 
-    
-function renderProjectDetail() {
-    var p = projects.find(function(project) {
-      return project.id === state.selectedProject;
-    });
-  
-    if (!p) {
-      return '<div class="page-head">' +
-        '<h1>Project not found</h1></div>';
-    }
-  
-    var h = '';
-  
-    h += '<div class="page-head">';
-    h += '<div>';
-    h += '<button class="link-btn" ' +
-      'data-act="back-projects">' +
-      '← All Projects</button>';
-    h += '</div>';
-  
-    if (authenticatedUser?.permission === "Admin") {
-      h += '<button class="btn btn-teal" ' +
-        'data-act="pm-edit" ' +
-        'data-id="' + esc(p.id) + '">' +
-        'Edit Project</button>';
-    }
-  
-    h += '</div>';
-  
-    h += renderProjectPanel();
-  
-    return h;
-  }
-  
 
     /* ================================================================
        RENDER — root + view switching
@@ -772,15 +551,6 @@ function renderProjectDetail() {
       if (sf) sf.addEventListener("change", function(){ state.statusFilter = sf.value; renderMain(false); renderSidebar(); });
       var mf = document.getElementById("myFilter");
       if (mf) mf.addEventListener("change", function(){ state.myFilter = mf.value; renderMain(false); });
-
-      var prf = document.getElementById("projectRoleFilter");
-
-      if (prf) {
-        prf.addEventListener("change", function() {
-          state.projectRoleFilter = prf.value;
-          renderMain(false);
-        });
-      }
     }
     function render(){ renderSidebar(); renderMain(false); }
     function go(view){ state.view = view; state.addTaskOpen=false; render(); window.scrollTo({top:0}); }
@@ -1508,6 +1278,7 @@ function renderProjectDetail() {
       }
       if (act==="open-project"){
         state.selectedProject = el.dataset.id;
+        resetDetailFilters(state.selectedProject);
         state.addTaskOpen = false;
         state.view = "project-detail";
         render();
