@@ -77,6 +77,7 @@ function airtableSessionToProject(session) {
   return P({
     id: session.id,
     name: session.name || "Unnamed Session",
+    programType: session.programType || "",
     region: session.region,
     city: session.city,
     state: session.state,

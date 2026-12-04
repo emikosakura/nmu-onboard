@@ -285,15 +285,25 @@
     }
     function projStage(p){ return STAGES[projStageIdx(p)]; }
     function projComplete(p){ return p.tasks.length>0 && p.tasks.every(function(t){return t.done}); }
-    function projStatus(p){
-      if (projComplete(p)) return "Completed";
-
-      var hasOverdueTasks = p.tasks.some(function(t){
-        return !t.done && t.due && d(t.due) < TODAY;
-      });
-
-      return (hasOverdueTasks || p.atRisk) ? "At Risk" : "On Track";
-    }
+    function projectOverdueCount(p) {
+        return p.tasks.filter(function(t) {
+          return !t.done && t.due && d(t.due) < TODAY;
+        }).length;
+      }
+      
+      function projStatus(p) {
+        if (projComplete(p)) return "Completed";
+      
+        var hasOverdueTasks = projectOverdueCount(p) > 0;
+      
+        var hasBlockedTasks = p.tasks.some(function(t) {
+          return !t.done && t.blocked;
+        });
+      
+        return (hasOverdueTasks || hasBlockedTasks)
+          ? "Needs Attention"
+          : "On Track";
+      }
     function projNextStep(p){
       var open = p.tasks.filter(function(t){return !t.done});
       if (!open.length) return "Handoff archived";
@@ -441,7 +451,7 @@
       h += '<div class="side-label">PROJECTS</div><div class="side-projects">';
       projects.slice(0,6).forEach(function(p){
         var st = projStatus(p);
-        var c = st==="At Risk" ? "#f0a832" : st==="Completed" ? "#2fbf71" : "#14b8a6";
+        var c = st==="Needs Attention" ? "#f0a832" : st==="Completed" ? "#2fbf71" : "#14b8a6";
         h += '<button class="proj-link '+(state.selectedProject===p.id && state.view==="projects"?"sel":"")+'" data-act="open-project" data-id="'+p.id+'"><span class="dot" style="background:'+c+'"></span>'+esc(p.name)+'</button>';
       });
       h += '</div><div class="side-spacer"></div>';
@@ -475,63 +485,17 @@
     /* ================================================================
        RENDER — All Projects
        ================================================================ */
-    function statusPill(st){
-      if (st==="On Track") return '<span class="pill teal"><i></i>On Track</span>';
-      if (st==="At Risk") return '<span class="pill amber"><i></i>At Risk</span>';
-      return '<span class="pill green"><i></i>Completed</span>';
-    }
-    function filteredProjects(){
-      return projects.filter(function(p){
-        if (state.statusFilter!=="All statuses" && projStatus(p)!==state.statusFilter) return false;
-        if (state.search){
-          var q = state.search.toLowerCase();
-          var inTasks = p.tasks.some(function(t){ return t.title.toLowerCase().indexOf(q)>-1; });
-          if (p.name.toLowerCase().indexOf(q)===-1 && !inTasks) return false;
+       function statusPill(st) {
+        if (st === "On Track") {
+          return '<span class="pill teal"><i></i>On Track</span>';
         }
-        return true;
-      });
-    }
-    function renderProjects(){
-      var total = projects.length;
-      var onTrack = projects.filter(function(p){return projStatus(p)==="On Track"}).length;
-      var atRisk = projects.filter(function(p){return projStatus(p)==="At Risk"}).length;
-      var completed = projects.filter(function(p){return projStatus(p)==="Completed"}).length;
-      var list = filteredProjects();
-      var h = '';
-      h += '<div class="page-head"><div><h1>All Projects</h1><p class="sub">Track every onboarding from start to finish.</p></div>';
-      h += '<div class="head-actions">';
-      h += '<button class="icon-btn" data-act="nav" data-view="reminders" title="Reminders" aria-label="Reminders">'+icon("bell",18)+(overdueCount()?'<span class="ping"></span>':"")+'</button>';
-      h += '<select class="select" id="statusFilter" aria-label="Filter by status">';
-      ["All statuses","On Track","At Risk","Completed"].forEach(function(s){ h += '<option '+(state.statusFilter===s?"selected":"")+'>'+s+'</option>'; });
-      h += '</select>';
-      if (role().can.create) h += '<button class="btn btn-teal" data-act="wizard">'+icon("plus",15)+' New Project</button>';
-      h += '</div></div>';
-
-      if (state.role==="viewer") h += '<div class="perm-note">'+icon("info",17)+'<div><b>Read-only view.</b> You\'re viewing as a host partner — you can follow onboarding progress, but editing, reminders, and internal notes tools are limited to NMU staff.</div></div>';
-
-      h += '<div class="kpis">';
-      h += '<div class="kpi"><div class="kpi-ic slate">'+icon("grid",21)+'</div><div><div class="num">'+total+'</div><div class="lbl">Total Projects</div><div class="note"><b>+' + projects.filter(function(p){return p.cohort.indexOf("2027")>-1}).length + '</b> starting next cohort</div></div></div>';
-      h += '<div class="kpi"><div class="kpi-ic teal">'+icon("trend",21)+'</div><div><div class="num">'+onTrack+'</div><div class="lbl">On Track</div><div class="note">Progressing on schedule</div></div></div>';
-      h += '<div class="kpi"><div class="kpi-ic amber">'+icon("warn",21)+'</div><div><div class="num">'+atRisk+'</div><div class="lbl">At Risk</div><div class="note">Waiting on partner inputs</div></div></div>';
-      h += '<div class="kpi"><div class="kpi-ic green">'+icon("checkc",21)+'</div><div><div class="num">'+completed+'</div><div class="lbl">Completed</div><div class="note">Handed off &amp; archived</div></div></div>';
-      h += '</div>';
-
-      h += '<div class="projects-full"><div class="card table-card"><div style="overflow-x:auto"><table><thead><tr><th>Project Name</th><th>Progress</th><th class="hide-m">Next Step</th><th>Status</th></tr></thead><tbody>';      if (!list.length) h += '<tr class="empty-row"><td colspan="6">No projects match this filter. <button class="link-btn" data-act="clear-filter">Clear filter &amp; search</button></td></tr>';
       
-      list.forEach(function(p){
-        var st = projStatus(p), pct = projProgress(p);
-        var barCls = st==="At Risk" ? "amber" : st==="Completed" ? "green" : "";
-        h += '<tr class="row-click '+(state.selectedProject===p.id?"sel":"")+'" data-act="open-project" data-id="'+p.id+'">';
-        h += '<td><div class="pname">'+esc(p.name)+'</div><div class="psub">'+esc(p.cohort)+' · '+esc(PROFILES[p.profile].label)+' site</div></td>';
-        h += '<td><div class="prog"><span class="track"><span class="fill '+barCls+'" style="width:'+pct+'%"></span></span><span class="pct">'+pct+'%</span></div></td>';
-        h += '<td class="hide-m" style="color:var(--ink-2)">'+esc(projNextStep(p))+'</td>';
-        h += '<td>'+statusPill(st)+'</td></tr>';
-      });
-
-      h += '</tbody></table></div></div>';
-      h += '</div>';
-      return h;
-    }
+        if (st === "Needs Attention") {
+          return '<span class="pill amber"><i></i>Needs Attention</span>';
+        }
+      
+        return '<span class="pill green"><i></i>Completed</span>';
+      }
 
     function renderProjectPanel(){
       var p = findProj(state.selectedProject) || projects[0];
