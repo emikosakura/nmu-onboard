@@ -187,9 +187,12 @@ function renderDetailTaskRows(p, list) {
         </td>
 
         <td>
-          <span class="detail-task-title">
-            ${esc(t.title)}
-          </span>
+            <button type="button"
+                class="detail-task-title mywork-task-link"
+                data-mywork-task="${esc(t.id)}"
+                data-mywork-project="${esc(p.id)}">
+                ${esc(t.title)}
+            </button>
         </td>
 
         <td>

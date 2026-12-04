@@ -467,7 +467,13 @@ function openMyWorkTaskDetails(projectId, taskId) {
   if (!p) return;
 
   const t = findTask(p, taskId);
-  if (!t || !isAssignedToMe(t)) return;
+if (!t || !authenticatedUser) return;
+
+const fromProjectDetail =
+  state.view === "project-detail" &&
+  state.selectedProject === projectId;
+
+if (!fromProjectDetail && !isAssignedToMe(t)) return;
 
   const existing = document.getElementById(
     "myWorkTaskDialog"
@@ -548,11 +554,13 @@ function openMyWorkTaskDetails(projectId, taskId) {
         Close
       </button>
 
-      <button type="button"
-        class="btn btn-teal"
-        id="myWorkDialogProject">
-        View Project
-      </button>
+      ${!fromProjectDetail ? `
+        <button type="button"
+          class="btn btn-teal"
+          id="myWorkDialogProject">
+          View Project
+        </button>
+      ` : ""}
     </div>
   `;
 
@@ -566,8 +574,8 @@ function openMyWorkTaskDetails(projectId, taskId) {
   dialog.querySelector("#myWorkDialogDone")
     .addEventListener("click", () => dialog.close());
 
-  dialog.querySelector("#myWorkDialogProject")
-    .addEventListener("click", () => {
+    dialog.querySelector("#myWorkDialogProject")
+    ?.addEventListener("click", () => {
       dialog.close();
 
       state.selectedProject = p.id;
