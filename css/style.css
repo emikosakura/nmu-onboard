@@ -1136,4 +1136,342 @@
     padding: 24px;
     color: var(--muted);
   }
+
+  /* ========================================
+   ADMIN SETTINGS
+   ======================================== */
+
+.admin-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+    margin-bottom: 24px;
+  }
+  
+  .admin-stat {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 22px;
+  }
+  
+  .admin-stat-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 46px;
+    height: 46px;
+    flex-shrink: 0;
+    border-radius: 12px;
+    background: #e6f4f2;
+    color: #0f766e;
+  }
+  
+  .admin-stat-value {
+    font-size: 28px;
+    font-weight: 750;
+    color: #102b42;
+  }
+  
+  .admin-stat-label {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+  
+  .admin-card {
+    padding: 24px;
+    margin-bottom: 24px;
+  }
+  
+  .admin-card h2,
+  .admin-modal h2 {
+    font-size: 19px;
+    margin: 0 0 6px;
+    color: #102b42;
+  }
+  
+  .admin-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  
+  .admin-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  
+  .admin-search {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border: 1px solid #dce3e9;
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 18px;
+    color: var(--muted);
+    max-width: 420px;
+  }
+  
+  .admin-search input {
+    width: 100%;
+    border: none;
+    outline: none;
+    background: transparent;
+    font: inherit;
+    color: inherit;
+  }
+  
+  .admin-table-wrap {
+    overflow-x: auto;
+  }
+  
+  .admin-user-table {
+    width: 100%;
+    min-width: 720px;
+  }
+  
+  .admin-user-table th {
+    white-space: nowrap;
+  }
+  
+  .admin-user-table td {
+    vertical-align: middle;
+  }
+  
+  .admin-user-name {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-weight: 650;
+    color: #102b42;
+  }
+  
+  .admin-user-email {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 5px;
+  }
+  
+  .admin-you {
+    background: #edf1f5;
+    color: #526779;
+    border-radius: 5px;
+    padding: 2px 6px;
+    font-size: 10px;
+    font-weight: 600;
+  }
+  
+  .admin-rights {
+    font-size: 13px;
+    font-weight: 600;
+  }
+  
+  .admin-access-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 18px;
+  }
+  
+  .admin-access-item {
+    border: 1px solid #e1e7ec;
+    border-radius: 10px;
+    padding: 16px;
+  }
+  
+  .admin-access-item h3 {
+    font-size: 14px;
+    margin: 0 0 8px;
+    color: #102b42;
+  }
+  
+  .admin-access-item p {
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--ink-2);
+    margin: 0;
+  }
+  
+  .admin-empty {
+    padding: 28px;
+    text-align: center;
+    color: var(--muted);
+  }
+  
+  .admin-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(15, 35, 55, 0.48);
+    padding: 20px;
+  }
+  
+  .admin-modal {
+    width: 100%;
+    max-width: 650px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 26px;
+    background: white;
+    border-radius: 14px;
+  }
+  
+  .admin-modal .admin-card-head {
+    margin-bottom: 6px;
+  }
+  
+  .admin-form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    margin-top: 24px;
+  }
+  
+  .admin-form-grid label {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #102b42;
+  }
+  
+  .admin-form-grid input:not([type="checkbox"]),
+  .admin-form-grid select {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px 12px;
+    border: 1px solid #dce3e9;
+    border-radius: 7px;
+    background: white;
+    font: inherit;
+    font-weight: 400;
+    color: #102b42;
+  }
+  
+  .admin-form-grid input:disabled,
+  .admin-form-grid select:disabled {
+    background: #f1f4f7;
+    color: #64748b;
+    cursor: not-allowed;
+  }
+  
+  .admin-full-width {
+    grid-column: 1 / -1;
+  }
+  
+  .admin-field-help {
+    font-size: 12px;
+    color: var(--muted);
+    margin: 6px 0 12px;
+    line-height: 1.5;
+  }
+  
+  .admin-role-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    max-height: 200px;
+    overflow-y: auto;
+    padding: 12px;
+    border: 1px solid #dce3e9;
+    border-radius: 8px;
+  }
+  
+  .admin-form-grid .admin-role-option {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    font-weight: 400;
+    cursor: pointer;
+  }
+  
+  .admin-role-option input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    accent-color: #0f766e;
+    cursor: pointer;
+  }
+  
+  .admin-self-note {
+    padding: 12px;
+    border-radius: 8px;
+    background: #edf7f6;
+    color: #0f766e;
+    font-size: 12px;
+    line-height: 1.6;
+    margin-top: 18px;
+  }
+  
+  .admin-error {
+    font-size: 13px;
+    color: #b91c1c;
+    line-height: 1.5;
+  }
+  
+  .admin-error:not(:empty) {
+    margin-top: 14px;
+  }
+  
+  .admin-form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 24px;
+    padding-top: 18px;
+    border-top: 1px solid #e1e7ec;
+  }
+  
+  @media (max-width: 760px) {
+    .admin-stats,
+    .admin-access-grid {
+      grid-template-columns: 1fr;
+    }
+  
+    .admin-form-grid,
+    .admin-role-list {
+      grid-template-columns: 1fr;
+    }
+  
+    .admin-card {
+      padding: 16px;
+    }
+  
+    .admin-modal {
+      padding: 20px;
+    }
+  
+    .admin-stat {
+      padding: 16px;
+    }
+  }
+
+  /* Admin user deletion */
+
+.admin-form-actions .admin-delete-user {
+    margin-right: auto;
+    color: #b91c1c;
+    font-weight: 600;
+  }
+  
+  .admin-form-actions .admin-delete-user:hover {
+    background: #fef2f2;
+    color: #991b1b;
+  }
+  
+  .admin-form-actions button {
+    white-space: nowrap;
+  }
   

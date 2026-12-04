@@ -433,7 +433,11 @@
         h += navItem("templates", "book", "Templates", null, null);
       }
       
-      if (r.can.admin) h += navItem("admin","gear","Admin", null, null);
+      if (authenticatedUser?.permission === "Admin") {
+        h += navItem(
+          "admin", "gear", "Admin Settings", null, null
+        );
+      }
       h += '<div class="side-label">PROJECTS</div><div class="side-projects">';
       projects.slice(0,6).forEach(function(p){
         var st = projStatus(p);
@@ -744,31 +748,6 @@
       h += '<table><tbody>';
       h += upcoming.length ? upcoming.map(function(x){return reminderRow(x,false)}).join("") : '<tr class="empty-row"><td>Nothing due this week.</td></tr>';
       h += '</tbody></table></div>';
-      return h;
-    }
-
-    /* ================================================================
-       RENDER — Admin
-       ================================================================ */
-    function renderAdmin(){
-      var h = '<div class="page-head"><div><h1>Admin</h1><p class="sub">Templates, sync, and roles — the settings behind the Hub.</p></div></div>';
-      h += '<div class="card" style="padding:22px;margin-bottom:18px"><h3 class="sec-title">Site-type templates</h3><p class="sec-sub">Stage durations in days. A new project picks a template; the wizard counts backward from the launch date. <span class="assume-badge">Durations = staff-interview estimates</span></p>';
-      h += '<div style="overflow-x:auto"><table><thead><tr><th>Site type</th>'+STAGES.map(function(s){return '<th>'+s+'</th>'}).join("")+'<th>Total runway</th></tr></thead><tbody>';
-      for (var k in PROFILES){
-        var pr = PROFILES[k];
-        h += '<tr><td style="font-weight:700;color:var(--navy)">'+pr.label+'</td>'+STAGES.map(function(s){return '<td>'+pr.durations[s]+'d</td>'}).join("")+'<td style="font-weight:700">'+totalDays(k)+' days</td></tr>';
-      }
-      h += '</tbody></table></div></div>';
-      h += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:18px" class="admin-grid">';
-      h += '<div class="card" style="padding:22px"><h3 class="sec-title">Airtable sync</h3><p style="color:var(--ink-2);line-height:1.6;font-size:13.5px;margin:6px 0 14px">Airtable is the system of record. The Hub writes back on every save — tasks, notes, and stage changes.</p><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><button class="btn btn-teal btn-sm" data-act="sync">'+icon("sync",14)+' Sync now</button><span class="kbd-hint">Last synced: <b id="syncWhen">'+esc(state.lastSync)+'</b></span></div></div>';
-      h += '<div class="card" style="padding:22px"><h3 class="sec-title">Roles &amp; permissions</h3><div style="margin-top:10px">';
-      [["Program Manager (Dana Kim)","Create projects · assign any task · Admin · reminders"],
-       ["Team Member (Priya Nair)","My Work · check off own tasks · view all project detail"],
-       ["Host Partner (viewer)","Read-only All Projects · no editing, no Admin"]].forEach(function(rw){
-        h += '<div style="padding:9px 0;border-bottom:1px solid var(--line-2)"><b style="color:var(--navy);font-size:13.5px">'+rw[0]+'</b><div style="color:var(--muted);font-size:12.5px;margin-top:1px">'+rw[1]+'</div></div>';
-      });
-      h += '</div><button class="btn btn-ghost btn-sm" data-act="switch-role" style="margin-top:14px">Try switching roles</button></div>';
-      h += '</div>';
       return h;
     }
 
@@ -1337,8 +1316,14 @@
       if (
         creatingProject ||
         savingTemplate ||
-        managingProjectTask
+        managingProjectTask ||
+        adminSaving
       ) return;
+      
+      if (act.startsWith("adm-")) {
+        await handleAdminAction(act, el);
+        return;
+      }
 
     if (act.startsWith("tpl-")) {
         await handleTemplateAction(act, el);
@@ -1504,6 +1489,7 @@
         return;
       }
       if (act === "switch-role") {
+        resetAdminState();
         signOut();
         return;
       }
