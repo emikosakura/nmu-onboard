@@ -748,34 +748,6 @@
     }
 
     /* ================================================================
-       RENDER — History
-       ================================================================ */
-    function renderHistory(){
-      var p = findProj(state.histProject) || projects[0];
-      var h = '<div class="page-head"><div><h1>Project History</h1><p class="sub">Planned vs. actual timing for every stage — the record each finished project leaves behind.</p></div></div>';
-      h += '<div class="banner-note">'+icon("hist",17)+'<div>This history is the <b>raw material for the phase-2 learning loop</b>: once enough projects finish, stage durations in the templates get recalibrated from actuals instead of estimates. <span class="assume-badge">Phase 2 — not MVP</span></div></div>';
-      h += '<div class="hist-chips">';
-      projects.forEach(function(x){ h += '<button class="chip '+(x.id===p.id?"sel":"")+'" data-act="hist-pick" data-id="'+x.id+'">'+esc(x.name)+'</button>'; });
-      h += '</div>';
-      h += '<div class="card table-card"><div style="overflow-x:auto"><table><thead><tr><th>Stage</th><th>Planned start</th><th>Planned end</th><th>Actual completion</th><th>Variance</th><th>Status</th></tr></thead><tbody>';
-      var idx = projStageIdx(p), complete = projComplete(p);
-      STAGES.forEach(function(s,i){
-        var win = p.windows[s], act = p.actual[s];
-        var status, variance = "—";
-        if (act){ status = '<span class="pill green"><i></i>Completed</span>';
-          var dv = daysBetween(d(win.end), d(act));
-          variance = dv===0 ? "On plan" : dv>0 ? '<span style="color:var(--red);font-weight:600">+'+dv+'d late</span>' : '<span style="color:var(--green);font-weight:600">'+dv+'d early</span>';
-        } else if (!complete && i===idx){ status = '<span class="pill teal"><i></i>In progress</span>'; }
-        else if (complete){ status = '<span class="pill green"><i></i>Completed</span>'; }
-        else { status = '<span class="pill slate"><i></i>Not started</span>'; }
-        h += '<tr><td style="font-weight:700;color:var(--navy)">'+s+'</td><td>'+fmtYr(d(win.start))+'</td><td>'+fmtYr(d(win.end))+'</td><td>'+(act?fmtYr(d(act)):"—")+'</td><td>'+variance+'</td><td>'+status+'</td></tr>';
-      });
-      h += '</tbody></table></div></div>';
-      h += '<p class="sec-sub" style="margin-top:14px">Template: '+esc(PROFILES[p.profile].label)+' ('+totalDays(p.profile)+' days, backward-computed from the '+fmtYr(d(p.launch))+' launch). Owner: '+esc(PEOPLE[p.owner].name)+'.</p>';
-      return h;
-    }
-
-    /* ================================================================
        RENDER — Admin
        ================================================================ */
     function renderAdmin(){
