@@ -431,56 +431,132 @@
       return '<button class="nav-item '+(state.view===view?"active":"")+'" data-act="nav" data-view="'+view+'">'+icon(ic,19)+esc(label)+
         (badge? '<span class="nav-badge">'+badge+'</span>' : (count!=null? '<span class="nav-count">'+count+'</span>':""))+'</button>';
     }
-    function renderSidebar(){
-      var r = role(), m = me();
-      var h = '';
-      h += '<div class="brand"><div class="brand-mark"><img src="images/nmu-logo.png" alt="NMU Logo"></div><div><div class="brand-name">NMU OnBoard</div><div class="brand-sub">ONBOARDING</div></div></div>';      h += '<div class="side-search">'+icon("search",15)+'<input id="sideSearch" type="text" placeholder="Search projects, tasks…" value="'+esc(state.search)+'" aria-label="Search projects and tasks"></div>';
-      h += '<div class="side-label">WORKSPACE</div>';
-      if (r.can.mywork) h += navItem("mywork","briefcase","My Work", null, myOpenCount()||null);
-      h += navItem("projects","grid","All Projects", projects.length, null);
-      if (state.role === "pm") h += navItem("reminders","bell","Reminders", overdueCount()||null, null);      h += navItem("history","hist","Project History", null, null);
-      if (authenticatedUser?.permission === "Admin") {
-        h += navItem("templates", "book", "Templates", null, null);
-      }
-      
-      if (authenticatedUser?.permission === "Admin") {
+    
+function renderSidebar() {
+    var r = role(), m = me();
+    var h = "";
+
+    // Branding
+    h += '<div class="brand">' +
+        '<div class="brand-mark">' +
+            '<img src="images/nmu-logo.png" alt="NMU Logo">' +
+        '</div>' +
+        '<div>' +
+            '<div class="brand-name">NMU OnBoard</div>' +
+            '<div class="brand-sub">ONBOARDING</div>' +
+        '</div>' +
+    '</div>';
+
+    // Workspace navigation
+    h += '<div class="side-label">WORKSPACE</div>';
+
+    if (r.can.mywork) {
         h += navItem(
-          "admin", "gear", "Admin Settings", null, null
+            "mywork", "briefcase", "My Work",
+            myOpenCount(), null
         );
-      }
-      h += '<div class="side-label">PROJECTS</div><div class="side-projects">';
-      projects.slice(0,6).forEach(function(p){
-        var st = projStatus(p);
-        var c = st==="Needs Attention" ? "#f0a832" : st==="Completed" ? "#2fbf71" : "#14b8a6";
-        h += '<button class="proj-link '+(state.selectedProject===p.id && state.view==="projects"?"sel":"")+'" data-act="open-project" data-id="'+p.id+'"><span class="dot" style="background:'+c+'"></span>'+esc(p.name)+'</button>';
-      });
-      h += '</div><div class="side-spacer"></div>';
-      h += '<div class="user-card">'+avatar(m)+'<div class="who"><b>'+esc(m.name)+'</b><span>'+esc(r.label)+'</span></div><button class="switch-btn" data-act="switch-role">Sign out</button></div>';
-      document.getElementById("sidebar").innerHTML = h;
-      var si = document.getElementById("sideSearch");
-      si.addEventListener("input", function(){
-        state.search = si.value;
-        if (state.view!=="projects") state.view="projects";
-        renderMain(false);
-        var nsi = document.getElementById("sideSearch");
-        nsi.focus(); var v=nsi.value; nsi.setSelectionRange(v.length, v.length);
-      });
-      /* mobile topbar */
-      var mt = '<div class="brand-mark" style="width:32px;height:32px;font-size:16px">N</div><span class="brand-name">NMU OnBoard</span>';
-      mt += '<span style="margin-left:auto;display:flex;gap:6px"><button class="switch-btn" data-act="guide" style="margin:0">Demo guide</button><button class="switch-btn" data-act="switch-role" style="margin:0">Sign out</button></span>';
-      mt += '<div class="mobile-nav">';
-      if (r.can.mywork) mt += '<button data-act="nav" data-view="mywork" class="'+(state.view==="mywork"?"active":"")+'">My Work</button>';
-      mt += '<button data-act="nav" data-view="projects" class="'+(state.view==="projects"?"active":"")+'">All Projects</button>';
-      if (state.role === "pm") mt += '<button data-act="nav" data-view="reminders" class="'+(state.view==="reminders"?"active":"")+'">Reminders</button>';      mt += '<button data-act="nav" data-view="history" class="'+(state.view==="history"?"active":"")+'">History</button>';
-      mt += '<button data-act="nav" data-view="assumptions" class="'+(state.view==="assumptions"?"active":"")+'">Assumptions</button>';
-      if (authenticatedUser?.permission === "Admin") {
-        mt += '<button data-act="nav" data-view="templates" class="'+(state.view==="templates"?"active":"")+'">Templates</button>';
-      }
-      if (r.can.admin) mt += '<button data-act="nav" data-view="admin" class="'+(state.view==="admin"?"active":"")+'">Admin</button>';
-      mt += '</div>';
-      document.getElementById("mobileTopbar").innerHTML = mt;
-      document.getElementById("bannerRole").textContent = "Viewing as " + m.name + " · " + r.label;
     }
+
+    h += navItem(
+        "projects", "grid", "All Projects",
+        projects.length, null
+    );
+
+    if (state.role === "pm") {
+        h += navItem(
+            "reminders", "bell", "Reminders",
+            overdueCount(), null
+        );
+    }
+
+    h += navItem(
+        "history", "hist", "Project History",
+        null, null
+    );
+
+    if (authenticatedUser?.permission === "Admin") {
+        h += navItem(
+            "templates", "book", "Templates",
+            null, null
+        );
+
+        h += navItem(
+            "admin", "gear", "Admin Settings",
+            null, null
+        );
+    }
+
+    
+    h += '<div class="side-spacer"></div>';
+
+    // Signed-in user
+    h += '<div class="user-card">' +
+        avatar(m) +
+        '<div class="who">' +
+            '<b title="' + esc(m.name) + '">' +
+                esc(m.name) +
+            '</b>' +
+            '<span>' + esc(r.label) + '</span>' +
+        '</div>' +
+        '<button class="switch-btn" data-act="switch-role">' +
+            'Sign out' +
+        '</button>' +
+    '</div>';
+
+    document.getElementById("sidebar").innerHTML = h;
+
+    // Mobile navigation
+    var mt = '<div class="brand-mark">' +
+        '<img src="images/nmu-logo.png" alt="NMU Logo">' +
+    '</div>';
+
+    mt += '<span class="brand-name">NMU OnBoard</span>';
+
+    mt += '<button class="switch-btn" data-act="switch-role">' +
+        'Sign out' +
+    '</button>';
+
+    mt += '<div class="mobile-nav">';
+
+    if (r.can.mywork) {
+        mt += '<button data-act="nav" data-view="mywork" class="' +
+            (state.view === "mywork" ? "active" : "") +
+            '">My Work</button>';
+    }
+
+    mt += '<button data-act="nav" data-view="projects" class="' +
+        (state.view === "projects" ||
+         state.view === "project-detail" ? "active" : "") +
+        '">All Projects</button>';
+
+    if (state.role === "pm") {
+        mt += '<button data-act="nav" data-view="reminders" class="' +
+            (state.view === "reminders" ? "active" : "") +
+            '">Reminders</button>';
+    }
+
+    mt += '<button data-act="nav" data-view="history" class="' +
+        (state.view === "history" ? "active" : "") +
+        '">History</button>';
+
+    if (authenticatedUser?.permission === "Admin") {
+        mt += '<button data-act="nav" data-view="templates" class="' +
+            (state.view === "templates" ? "active" : "") +
+            '">Templates</button>';
+
+        mt += '<button data-act="nav" data-view="admin" class="' +
+            (state.view === "admin" ? "active" : "") +
+            '">Admin</button>';
+    }
+
+    mt += '</div>';
+
+    document.getElementById("mobileTopbar").innerHTML = mt;
+
+    document.getElementById("bannerRole").textContent =
+        "Viewing as " + m.name + " · " + r.label;
+}
+
 
     /* ================================================================
        RENDER — All Projects

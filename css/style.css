@@ -2839,3 +2839,126 @@
     text-align: center;
   }
   
+  /* Hide legacy prototype banner */
+.proto-banner {
+    display: none !important;
+  }
+
+
+/* ---------- refined sidebar ---------- */
+
+.sidebar .brand {
+    padding-bottom: 22px;
+    flex-shrink: 0;
+}
+
+.sidebar .side-label {
+    flex-shrink: 0;
+    padding-top: 14px;
+}
+
+.sidebar .nav-item {
+    flex-shrink: 0;
+    min-height: 38px;
+}
+
+.sidebar .nav-count {
+    font-size: 12px;
+    font-weight: 500;
+    color: #8fb0cc;
+}
+
+.sidebar .nav-item.active .nav-count {
+    color: inherit;
+}
+
+.sidebar .side-projects {
+    min-height: 0;
+    overflow-y: auto;
+    padding-bottom: 10px;
+    scrollbar-width: thin;
+    scrollbar-color: #36536d transparent;
+}
+
+.sidebar .proj-link {
+    align-items: flex-start;
+    padding: 10px 12px;
+    margin-top: 2px;
+    margin-bottom: 2px;
+}
+
+.sidebar .proj-link .dot {
+    margin-top: 5px;
+}
+
+.sidebar .dot-attention {
+    background: var(--amber-bar);
+}
+
+.sidebar .dot-completed {
+    background: #2fbf71;
+}
+
+.sidebar .dot-on-track {
+    background: #14b8a6;
+}
+
+.side-project-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1;
+    min-width: 0;
+}
+
+.side-project-name {
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.side-project-meta {
+    font-size: 11px;
+    color: #8fb0cc;
+    line-height: 1.4;
+}
+
+.sidebar .proj-link.sel {
+    background: rgba(255, 255, 255, .10);
+    color: #fff;
+}
+
+.sidebar .proj-link.sel .side-project-name {
+    font-weight: 600;
+}
+
+.sidebar .user-card {
+    flex-shrink: 0;
+    padding: 14px 16px 18px;
+    gap: 10px;
+}
+
+.sidebar .user-card .who {
+    flex: 1;
+    min-width: 0;
+}
+
+.sidebar .user-card .who b {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sidebar .switch-btn {
+    flex-shrink: 0;
+}
+
+.mobile-topbar .brand-mark {
+    width: 32px;
+    height: 32px;
+}
+
+.mobile-topbar .mobile-nav button.active {
+    color: var(--navy);
+}
