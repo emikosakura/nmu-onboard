@@ -473,7 +473,13 @@ const fromProjectDetail =
   state.view === "project-detail" &&
   state.selectedProject === projectId;
 
-if (!fromProjectDetail && !isAssignedToMe(t)) return;
+  const fromCalendar = state.view === "calendar";
+
+  if (
+    !fromProjectDetail &&
+    !fromCalendar &&
+    !isAssignedToMe(t)
+  ) return;
 
   const existing = document.getElementById(
     "myWorkTaskDialog"

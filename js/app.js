@@ -379,6 +379,7 @@
     function icon(name, size){
       size = size||18;
       var paths = {
+        calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>',
         grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
         briefcase:'<rect x="3" y="8" width="18" height="12" rx="2.5"/><path d="M9 8V6a3 3 0 0 1 3-3v0a3 3 0 0 1 3 3v2"/>',
         bell:'<path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/>',
@@ -462,12 +463,10 @@ function renderSidebar() {
         projects.length, null
     );
 
-    if (state.role === "pm") {
-        h += navItem(
-            "reminders", "bell", "Reminders",
-            overdueCount(), null
-        );
-    }
+    h += navItem(
+        "calendar", "calendar", "Calendar",
+        null, null
+    );
 
     h += navItem(
         "history", "hist", "Project History",
@@ -529,11 +528,9 @@ function renderSidebar() {
          state.view === "project-detail" ? "active" : "") +
         '">All Projects</button>';
 
-    if (state.role === "pm") {
-        mt += '<button data-act="nav" data-view="reminders" class="' +
-            (state.view === "reminders" ? "active" : "") +
-            '">Reminders</button>';
-    }
+    mt += '<button data-act="nav" data-view="calendar" class="' +
+        (state.view === "calendar" ? "active" : "") +
+        '">Calendar</button>';
 
     mt += '<button data-act="nav" data-view="history" class="' +
         (state.view === "history" ? "active" : "") +
@@ -618,6 +615,7 @@ function renderSidebar() {
       if (state.view==="projects") h = renderProjects();
       else if (state.view==="project-detail") h = renderProjectDetail();
       else if (state.view==="mywork") h = renderMyWork();
+      else if (state.view==="calendar") h = renderCalendar();
       else if (state.view==="reminders") h = renderReminders();
       else if (state.view==="history") h = renderHistory();
       else if (state.view === "templates") h = renderTemplates();
