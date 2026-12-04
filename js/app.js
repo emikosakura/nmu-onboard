@@ -751,29 +751,40 @@
       return h;
     }
 
-    function renderProjectDetail(){
-      var p = projects.find(function(project){
-        return project.id === state.selectedProject;
-      });
-
-      if (!p) {
-        return '<div class="page-head"><h1>Project not found</h1></div>';
-      }
-
-      var h = '';
-
-      // Back navigation
-      h += '<div class="page-head">';
-      h += '<div>';
-      h += '<button class="link-btn" data-act="back-projects">← All Projects</button>';
-      h += '</div>';
-      h += '</div>';
-
-      // Show the existing project details
-      h += renderProjectPanel();
-
-      return h;
+    
+function renderProjectDetail() {
+    var p = projects.find(function(project) {
+      return project.id === state.selectedProject;
+    });
+  
+    if (!p) {
+      return '<div class="page-head">' +
+        '<h1>Project not found</h1></div>';
     }
+  
+    var h = '';
+  
+    h += '<div class="page-head">';
+    h += '<div>';
+    h += '<button class="link-btn" ' +
+      'data-act="back-projects">' +
+      '← All Projects</button>';
+    h += '</div>';
+  
+    if (authenticatedUser?.permission === "Admin") {
+      h += '<button class="btn btn-teal" ' +
+        'data-act="pm-edit" ' +
+        'data-id="' + esc(p.id) + '">' +
+        'Edit Project</button>';
+    }
+  
+    h += '</div>';
+  
+    h += renderProjectPanel();
+  
+    return h;
+  }
+  
 
     /* ================================================================
        RENDER — root + view switching
@@ -1317,8 +1328,14 @@
         creatingProject ||
         savingTemplate ||
         managingProjectTask ||
-        adminSaving
+        adminSaving ||
+        managingProject
       ) return;
+      
+      if (act.startsWith("pm-")) {
+        await handleProjectManagementAction(act, el);
+        return;
+      }
       
       if (act.startsWith("adm-")) {
         await handleAdminAction(act, el);
