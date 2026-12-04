@@ -429,6 +429,10 @@
       if (r.can.mywork) h += navItem("mywork","briefcase","My Work", null, myOpenCount()||null);
       h += navItem("projects","grid","All Projects", projects.length, null);
       if (state.role === "pm") h += navItem("reminders","bell","Reminders", overdueCount()||null, null);      h += navItem("history","hist","Project History", null, null);
+      if (authenticatedUser?.permission === "Admin") {
+        h += navItem("templates", "book", "Templates", null, null);
+      }
+      
       if (r.can.admin) h += navItem("admin","gear","Admin", null, null);
       h += '<div class="side-label">PROJECTS</div><div class="side-projects">';
       projects.slice(0,6).forEach(function(p){
@@ -455,6 +459,9 @@
       mt += '<button data-act="nav" data-view="projects" class="'+(state.view==="projects"?"active":"")+'">All Projects</button>';
       if (state.role === "pm") mt += '<button data-act="nav" data-view="reminders" class="'+(state.view==="reminders"?"active":"")+'">Reminders</button>';      mt += '<button data-act="nav" data-view="history" class="'+(state.view==="history"?"active":"")+'">History</button>';
       mt += '<button data-act="nav" data-view="assumptions" class="'+(state.view==="assumptions"?"active":"")+'">Assumptions</button>';
+      if (authenticatedUser?.permission === "Admin") {
+        mt += '<button data-act="nav" data-view="templates" class="'+(state.view==="templates"?"active":"")+'">Templates</button>';
+      }
       if (r.can.admin) mt += '<button data-act="nav" data-view="admin" class="'+(state.view==="admin"?"active":"")+'">Admin</button>';
       mt += '</div>';
       document.getElementById("mobileTopbar").innerHTML = mt;
@@ -794,6 +801,7 @@
       else if (state.view==="mywork") h = renderMyWork();
       else if (state.view==="reminders") h = renderReminders();
       else if (state.view==="history") h = renderHistory();
+      else if (state.view === "templates") h = renderTemplates();
       else if (state.view==="admin") h = renderAdmin();
       c.innerHTML = h;
       var sf = document.getElementById("statusFilter");
@@ -1323,12 +1331,17 @@
       if (!el) return;
       var act = el.dataset.act;
 
-      if (creatingProject) return;
-      
-      if (act.startsWith("np-")) {
+      if (creatingProject || savingTemplate) return;
+
+    if (act.startsWith("tpl-")) {
+        await handleTemplateAction(act, el);
+        return;
+    }
+
+    if (act.startsWith("np-")) {
         await handleNewProjectAction(act);
         return;
-      }
+    }
 
       if (act==="toggle-task"){ /* handled on change */ return; }
 
@@ -1515,7 +1528,32 @@
         signOut();
         return;
       }
-      if (act==="nav"){ go(el.dataset.view); return; }
+      if (act === "nav") {
+        const nextView = el.dataset.view;
+      
+        if (
+          nextView === "templates" &&
+          authenticatedUser?.permission !== "Admin"
+        ) {
+          toast("Only Admins can manage templates");
+          return;
+        }
+      
+        if (
+          state.view === "templates" &&
+          nextView !== "templates" &&
+          templateDraft
+        ) {
+          if (!window.confirm("Discard unsaved template changes?")) {
+            return;
+          }
+      
+          templateDraft = null;
+        }
+      
+        go(nextView);
+        return;
+      }
       if (act==="back-projects"){
         state.view = "projects";
         render();
