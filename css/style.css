@@ -1003,4 +1003,69 @@
       padding: 18px;
     }
   }
+
+  /* ================================================================
+   INDIVIDUAL PROJECT TASK MANAGEMENT
+   ================================================================ */
+
+.add-task-form > label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--navy);
+  }
+  
+  .nt-role-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 160px;
+    overflow-y: auto;
+    padding: 12px;
+    background: #fff;
+    border: 1px solid var(--line, #dce2e8);
+    border-radius: 8px;
+  }
+  
+  .nt-role-option {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  
+  .add-task-form .nt-role-option input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    padding: 0;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+  
+  .nt-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .edit-task-actions .edit-task-delete {
+    color: #b91c1c;
+    margin-right: auto;
+  }
+  
+  .edit-task-actions .edit-task-delete:hover {
+    background: #fef2f2;
+  }
+
+  .edit-task-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  
+  .edit-task-actions button {
+    white-space: nowrap;
+  }
   

@@ -585,15 +585,53 @@
       h += '</div>'; // Close filter container
       h += '</div>'; // Close panel-sec-head
 
-      if (state.addTaskOpen && r.can.addTask){
-        h += '<div class="add-task-form"><input id="ntTitle" type="text" placeholder="Task title"><select id="ntWho">';
-        availableRoles.forEach(function(roleName){
-          h += '<option value="'+esc(roleName)+'">'+esc(roleName)+'</option>';
+      if (
+        state.addTaskOpen &&
+        authenticatedUser?.permission === "Admin"
+      ) {
+        h += '<div class="add-task-form">';
+      
+        h += '<label for="ntTitle">Task Title</label>';
+        h += '<input id="ntTitle" type="text" placeholder="Task title" maxlength="500">';
+      
+        h += '<label>Assigned Roles</label>';
+        h += '<div class="nt-role-list">';
+      
+        const taskRoles = Array.from(
+          airtableRolesById.entries()
+        ).sort((a, b) => a[1].localeCompare(b[1]));
+      
+        taskRoles.forEach(function([roleId, roleName]) {
+          h += '<label class="nt-role-option">';
+          h += '<input type="checkbox" name="ntRoles" ';
+          h += 'value="' + esc(roleId) + '">';
+          h += '<span>' + esc(roleName) + '</span>';
+          h += '</label>';
         });
-        h += '</select>';
-        h += '<label for="ntDue" style="font-size:12px;font-weight:600;">Due Date</label>';
+      
+        h += '</div>';
+      
+        h += '<label for="ntDue">Due Date</label>';
         h += '<input type="date" id="ntDue" class="select">';
-        h += '<div style="display:flex;gap:8px"><button class="btn btn-teal btn-sm" data-act="add-task" data-id="'+p.id+'">Add task</button><button class="btn btn-ghost btn-sm" data-act="toggle-add-task">Cancel</button></div></div>';
+      
+        h += '<label for="ntPriority">Priority</label>';
+        h += '<select id="ntPriority">';
+        h += '<option value="">No priority</option>';
+        h += '<option value="High">High</option>';
+        h += '<option value="Medium">Medium</option>';
+        h += '<option value="Low">Low</option>';
+        h += '</select>';
+      
+        h += '<div class="nt-actions">';
+      
+        h += '<button class="btn btn-teal btn-sm" ';
+        h += 'data-act="add-task" data-id="' +
+          esc(p.id) + '">Add task</button>';
+      
+        h += '<button class="btn btn-ghost btn-sm" ';
+        h += 'data-act="toggle-add-task">Cancel</button>';
+      
+        h += '</div></div>';
       }
       
       var filteredTasks = p.tasks.filter(function(t) {
@@ -1302,20 +1340,13 @@
             'style="color:#b91c1c;font-size:13px;' +
             'margin-top:10px;"></div>' +
     
-            '<div class="edit-task-actions" ' +
-            'style="justify-content:flex-end;">' +
-    
-            '<button class="btn btn-ghost btn-sm" ' +
-                'data-act="cancel-edit-task">' +
-                'Cancel</button>' +
-    
-            '<button class="btn btn-teal btn-sm" ' +
-                'data-act="save-edit-task" ' +
-                'data-pid="' + esc(p.id) + '" ' +
-                'data-tid="' + esc(t.id) + '">' +
-                'Save Changes</button>' +
-    
-            '</div>' +
+            '<div class="edit-task-actions">' +
+  (authenticatedUser?.permission === "Admin"
+    ? '<button class="btn btn-ghost btn-sm edit-task-delete" data-act="delete-edit-task" data-pid="' + esc(p.id) + '" data-tid="' + esc(t.id) + '">Delete Task</button>'
+    : '') +
+  '<button class="btn btn-ghost btn-sm" data-act="cancel-edit-task">Cancel</button>' +
+  '<button class="btn btn-teal btn-sm" data-act="save-edit-task" data-pid="' + esc(p.id) + '" data-tid="' + esc(t.id) + '">Save Changes</button>' +
+'</div>' +
     
         '</div>';
     
@@ -1331,7 +1362,11 @@
       if (!el) return;
       var act = el.dataset.act;
 
-      if (creatingProject || savingTemplate) return;
+      if (
+        creatingProject ||
+        savingTemplate ||
+        managingProjectTask
+      ) return;
 
     if (act.startsWith("tpl-")) {
         await handleTemplateAction(act, el);
@@ -1472,35 +1507,7 @@
       } 
 
       if (act === "delete-edit-task") {
-        if (state.role !== "pm") {
-          toast("Only Program Managers can delete tasks");
-          return;
-        }
-
-        var p = findProj(el.dataset.pid);
-        if (!p) return;
-
-        var t = findTask(p, el.dataset.tid);
-        if (!t) return;
-
-        var confirmed = confirm(
-          'Are you sure you want to delete "' + t.title + '"?\n\n' +
-          'This will remove the task from the current prototype session.'
-        );
-
-        if (!confirmed) return;
-
-        p.tasks = p.tasks.filter(function(task) {
-          return task.id !== t.id;
-        });
-
-        logActivity(p, 'deleted task: "' + t.title + '"');
-
-        document.getElementById("editTaskOverlay")?.remove();
-
-        render();
-
-        toast("Task deleted", "Removed from prototype only — Airtable is unchanged");
+        await handleDeleteProjectTask(el);
         return;
       }
 
@@ -1572,41 +1579,8 @@
       if (act==="select-task"){ state.selectedTask = el.dataset.tid; renderMain(false); return; }
 
       if (act==="toggle-add-task"){ state.addTaskOpen = !state.addTaskOpen; renderMain(false); renderSidebar(); return; }
-      if (act==="add-task"){
-        if (!role().can.addTask) {
-          toast("Only Program Managers can create tasks");
-          return;
-        }
-
-        var p = findProj(el.dataset.id);
-        if (!p) return;
-
-        var title = document.getElementById("ntTitle").value.trim();
-        if (!title){
-          toast("Give the task a title first");
-          return;
-        }
-
-        var who = document.getElementById("ntWho").value;
-        var due = document.getElementById("ntDue").value;
-
-        if (!due) {
-          toast("Please select a due date");
-          return;
-        }
-
-        var nt = T(title, projStage(p), "sam", due, "Medium", false);
-
-        nt.assignedRoles = [who];
-
-        p.tasks.push(nt);
-
-        logActivity(p, "assigned a new task: “"+title+"” to "+who);
-
-        state.addTaskOpen = false;
-        render();
-
-        toast("Task assigned to "+who, title+" · added to "+p.name);
+      if (act === "add-task") {
+        await handleCreateProjectTask(el);
         return;
       }
       if (act==="save-note"){
