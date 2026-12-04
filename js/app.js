@@ -549,8 +549,6 @@
       c.innerHTML = h;
       var sf = document.getElementById("statusFilter");
       if (sf) sf.addEventListener("change", function(){ state.statusFilter = sf.value; renderMain(false); renderSidebar(); });
-      var mf = document.getElementById("myFilter");
-      if (mf) mf.addEventListener("change", function(){ state.myFilter = mf.value; renderMain(false); });
     }
     function render(){ renderSidebar(); renderMain(false); }
     function go(view){ state.view = view; state.addTaskOpen=false; render(); window.scrollTo({top:0}); }
@@ -1455,64 +1453,106 @@
     });
 
     
+
 /* Task completion — Airtable write-back */
+
 document.addEventListener("change", async function(ev) {
     var el = ev.target.closest("[data-act='toggle-task']");
-
+  
     if (!el || el.disabled) return;
-
+  
     var p = findProj(el.dataset.pid);
     if (!p) return;
-
+  
     var t = findTask(p, el.dataset.tid);
     if (!t) return;
-
+  
     var requestedDone = el.checked;
-
-    // Check permissions before saving
-    if (!canToggle(t)) {
-        el.checked = t.done;
-        toast("You do not have permission to update this task");
-        return;
+  
+    if (!canToggle(t) || pendingTaskUpdates.has(t.id)) {
+      el.checked = t.done;
+      return;
     }
-
-    // Prevent duplicate updates
-    if (pendingTaskUpdates.has(t.id)) {
-        el.checked = t.done;
-        return;
-    }
-
-    // Keep the checkbox visually updated while saving
-    el.disabled = true;
-    el.classList.add("is-saving");
-    el.title = "Saving to Airtable...";
-
-    try {
-        await persistTaskUpdate(t.id, {
-            done: requestedDone
-        });
-
+  
+    // Preserve the previous state in case the save fails.
+    var previousStates = allTasks()
+      .filter(x => x.t.id === t.id)
+      .map(x => ({
+        task: x.t,
+        values: {
+          done: x.t.done,
+          status: x.t.status,
+          started: x.t.started,
+          blocked: x.t.blocked,
+          completedDate: x.t.completedDate
+        }
+      }));
+  
+    // Update the local state immediately.
+    previousStates.forEach(({ task }) => {
+      task.done = requestedDone;
+      task.status = requestedDone
+        ? "Complete"
+        : "Not Started";
+  
+      task.started = false;
+      task.blocked = false;
+  
+      task.completedDate = requestedDone
+        ? iso(new Date())
+        : null;
+    });
+  
+    // Start saving in the background.
+    var savePromise = persistTaskUpdate(t.id, {
+      done: requestedDone
+    });
+  
+    function refreshTaskView() {
+      if (!authenticatedUser) return;
+  
+      if (
+        state.view === "mywork" ||
+        state.view === "project-detail" ||
+        state.view === "projects" ||
+        state.view === "history"
+      ) {
         var scrollY = window.scrollY;
-
-        el.blur();
         render();
         window.scrollTo(0, scrollY);
-
-        toast(
-            t.done ? "Task completed" : "Task reopened",
-            "Changes saved to Airtable"
-        );
-
-    } catch (error) {
-        // Restore the previous state if saving fails
-        el.checked = t.done;
-        el.disabled = false;
-        el.classList.remove("is-saving");
-        el.title = "";
-
-        toast("Unable to update task", error.message);
+      } else {
+        renderSidebar();
+      }
     }
-});
+  
+    // Display the new completion state without waiting for Airtable.
+    refreshTaskView();
+  
+    try {
+      await savePromise;
+    } catch (error) {
+      // Restore the previous state if Airtable rejects the update.
+      previousStates.forEach(({ task, values }) => {
+        Object.assign(task, values);
+      });
+  
+      refreshTaskView();
+  
+      toast("Unable to update task", error.message);
+      return;
+    }
+  
+    // Refresh using the confirmed Airtable values.
+    refreshTaskView();
+  
+    if (authenticatedUser) {
+      toast(
+        requestedDone ? "Task completed" : "Task reopened",
+        "Changes saved to Airtable"
+      );
+    }
+  });
+  
 
     document.getElementById("scrim").addEventListener("click", closeGuide);
     document.addEventListener("keydown", function(ev) {

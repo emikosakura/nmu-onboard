@@ -2300,4 +2300,152 @@
     }
   }
   
+
+/* ================================================================
+   MY WORK
+   ================================================================ */
+
+   .mywork-task-table {
+    min-width: 900px;
+  }
+  
+  .mywork-task-table th:nth-child(2) {
+    width: 34%;
+  }
+  
+  .mywork-task-table th:nth-child(3) {
+    width: 25%;
+  }
+  
+  .mywork-task-link {
+    background: none;
+    border: none;
+    padding: 0;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+    line-height: 1.5;
+  }
+  
+  .mywork-task-link:hover {
+    color: #2c3185;
+    text-decoration: underline;
+  }
+  
+  .mywork-task-table .detail-task-completed .mywork-task-link {
+    color: var(--muted);
+    font-weight: 500;
+    text-decoration: none;
+  }
+  
+  #myWorkProject {
+    max-width: 300px;
+  }
+  
+  /* ---------- Task information dialog ---------- */
+  
+  .mywork-task-dialog {
+    width: min(560px, calc(100% - 32px));
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 26px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--card);
+    color: var(--ink);
+    box-shadow: 0 16px 48px rgba(10,37,64,.2);
+  }
+  
+  .mywork-task-dialog::backdrop {
+    background: rgba(10,37,64,.55);
+  }
+  
+  .mywork-dialog-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--line);
+  }
+  
+  .mywork-dialog-header h2 {
+    margin: 7px 0 0;
+    font-size: 21px;
+    line-height: 1.4;
+    color: var(--navy);
+  }
+  
+  .mywork-dialog-header .icon-btn {
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+  }
+  
+  .mywork-dialog-meta {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 22px;
+    padding: 24px 0;
+  }
+  
+  .mywork-dialog-meta > div {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 7px;
+  }
+  
+  .mywork-dialog-meta > div > span:first-child {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .08em;
+  }
+  
+  .mywork-dialog-meta strong {
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  
+  .mywork-dialog-notes {
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+  }
+  
+  .mywork-dialog-notes h3 {
+    margin: 0 0 10px;
+    font-size: 13px;
+    color: var(--navy);
+  }
+  
+  .mywork-dialog-notes p {
+    color: var(--ink-2);
+    line-height: 1.65;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    margin: 0;
+  }
+  
+  .mywork-dialog-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 26px;
+  }
+  
+  @media (max-width: 600px) {
+    #myWorkProject {
+      max-width: 100%;
+    }
+  
+    .mywork-task-dialog {
+      padding: 20px;
+    }
+  
+    .mywork-dialog-meta {
+      gap: 16px;
+    }
+  }
   
