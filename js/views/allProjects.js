@@ -147,96 +147,116 @@ function renderProjectKpi(
 
 /* ---------- Project table rows ---------- */
 
+
 function renderAllProjectRows(list) {
-  if (!list.length) {
-    return `
-      <tr class="empty-row">
-        <td colspan="5">
-          No projects match your filters.
-        </td>
-      </tr>
-    `;
+    if (!list.length) {
+      return `
+        <tr class="empty-row">
+          <td colspan="4">
+            No projects match your filters.
+          </td>
+        </tr>
+      `;
+    }
+  
+    return list.map(p => {
+      const status = projStatus(p);
+      const progress = projProgress(p);
+      const overdue = projectOverdueCount(p);
+  
+      const blocked = p.tasks.filter(
+        t => !t.done && t.blocked
+      ).length;
+  
+      const completed = p.tasks.filter(
+        t => t.done
+      ).length;
+  
+      const statusDetails = [
+        overdue > 0
+          ? `${overdue} overdue ${overdue === 1 ? "task" : "tasks"}`
+          : "",
+        blocked > 0
+          ? `${blocked} blocked ${blocked === 1 ? "task" : "tasks"}`
+          : ""
+      ].filter(Boolean);
+  
+      const barClass =
+        status === "Needs Attention" ? "amber" :
+        status === "Completed" ? "green" : "";
+  
+      const subtitle = [
+        projectTypeLabel(p),
+        projectLocationLabel(p)
+      ].filter(Boolean).join(" · ");
+  
+      return `
+        <tr class="row-click"
+          data-act="open-project"
+          data-id="${esc(p.id)}">
+  
+          <td>
+            <button type="button"
+              class="project-name-link"
+              data-act="open-project"
+              data-id="${esc(p.id)}">
+              ${esc(p.site || p.name)}
+            </button>
+  
+            <div class="psub">
+              ${esc(subtitle)}
+            </div>
+          </td>
+  
+          <td class="project-dates">
+            <div>
+              ${p.start ? fmtYr(d(p.start)) : "—"}
+            </div>
+  
+            <div class="psub">
+              to ${p.end ? fmtYr(d(p.end)) : "—"}
+            </div>
+          </td>
+  
+          <td>
+            <div class="prog">
+              <span class="track">
+                <progress
+                  class="project-progress ${barClass}"
+                  value="${progress}"
+                  max="100">
+                </progress>
+              </span>
+  
+              <span class="pct">
+                ${progress}%
+              </span>
+            </div>
+  
+            <div class="psub project-task-count">
+              ${completed} of ${p.tasks.length} tasks
+            </div>
+          </td>
+  
+          <td>
+            <div class="project-status-cell">
+              ${statusPill(status)}
+  
+              ${status === "Needs Attention"
+                ? statusDetails.map(detail => `
+                    <div class="project-status-detail">
+                      ${esc(detail)}
+                    </div>
+                  `).join("")
+                : ""}
+            </div>
+          </td>
+  
+        </tr>
+      `;
+    }).join("");
   }
-
-  return list.map(p => {
-    const status = projStatus(p);
-    const progress = projProgress(p);
-    const overdue = projectOverdueCount(p);
-
-    const completed = p.tasks.filter(
-      t => t.done
-    ).length;
-
-    const barClass =
-      status === "Needs Attention" ? "amber" :
-      status === "Completed" ? "green" : "";
-
-    const subtitle = [
-      projectTypeLabel(p),
-      projectLocationLabel(p)
-    ].filter(Boolean).join(" · ");
-
-    return `
-      <tr class="row-click"
-        data-act="open-project"
-        data-id="${esc(p.id)}">
-
-        <td>
-          <button type="button"
-            class="project-name-link"
-            data-act="open-project"
-            data-id="${esc(p.id)}">
-            ${esc(p.site || p.name)}
-          </button>
-
-          <div class="psub">
-            ${esc(subtitle)}
-          </div>
-        </td>
-
-        <td class="project-dates">
-          <div>
-            ${p.start ? fmtYr(d(p.start)) : "—"}
-          </div>
-
-          <div class="psub">
-            to ${p.end ? fmtYr(d(p.end)) : "—"}
-          </div>
-        </td>
-
-        <td>
-          <div class="prog">
-            <span class="track">
-              <progress
-                class="project-progress ${barClass}"
-                value="${progress}"
-                max="100">
-              </progress>
-            </span>
-
-            <span class="pct">
-              ${progress}%
-            </span>
-          </div>
-
-          <div class="psub project-task-count">
-            ${completed} of ${p.tasks.length} tasks
-          </div>
-        </td>
-
-        <td>
-          <span class="project-overdue-count
-            ${overdue > 0 ? "has-overdue" : ""}">
-            ${overdue}
-          </span>
-        </td>
-
-        <td>${statusPill(status)}</td>
-
-      </tr>
-    `;
-  }).join("");
-}
+  
 
 /* ---------- Render All Projects ---------- */
 
@@ -447,7 +467,6 @@ function renderProjects() {
                 <th>Project</th>
                 <th>Dates</th>
                 <th>Progress</th>
-                <th>Overdue Tasks</th>
                 <th>Status</th>
               </tr>
             </thead>

@@ -107,6 +107,23 @@ function openEditProjectModal(projectId) {
       </span>
     </div>
 
+    <div class="project-delete-section">
+    <div>
+        <strong>Delete Project</strong>
+        <p>
+        Permanently remove this project and all
+        associated tasks.
+        </p>
+    </div>
+
+    <button type="button"
+        class="btn project-delete-btn"
+        data-act="pm-delete"
+        data-id="${esc(projectId)}">
+        Delete Project
+    </button>
+    </div>
+
     <p id="epError"
       class="project-edit-error"
       role="alert" hidden></p>
@@ -163,6 +180,10 @@ async function handleProjectManagementAction(act, el) {
     return;
   }
 
+  if (act === "pm-delete") {
+    await deleteProject(el.dataset.id, el);
+    return;
+  }
   if (act !== "pm-save") return;
 
   const projectId = el.dataset.id;
@@ -293,3 +314,154 @@ async function handleProjectManagementAction(act, el) {
     managingProject = false;
   }
 }
+
+
+/* ---------- Delete project ---------- */
+
+async function deleteProject(projectId, button) {
+    if (managingProject) return;
+  
+    if (authenticatedUser?.permission !== "Admin") {
+      return;
+    }
+  
+    const project = findProj(projectId);
+  
+    if (!project) {
+      projectEditError("Project not found.");
+      return;
+    }
+  
+    const taskCount = project.tasks.length;
+  
+    const confirmed = window.confirm(
+      "Permanently delete this project?\n\n" +
+      project.name + "\n\n" +
+      "This will delete the project and all " +
+      taskCount + " associated tasks, including " +
+      "their completion records.\n\n" +
+      "The original template and site will be preserved.\n\n" +
+      "This action cannot be undone."
+    );
+  
+    if (!confirmed) return;
+  
+    const dialog = document.getElementById(
+      "editProjectDialog"
+    );
+  
+    if (!dialog) return;
+  
+    managingProject = true;
+    projectEditError("");
+  
+    const controls = dialog.querySelectorAll(
+      "input, select, button"
+    );
+  
+    controls.forEach(control => {
+      control.disabled = true;
+    });
+  
+    button.textContent = "Deleting...";
+  
+    let deleted = false;
+  
+    try {
+      const response = await fetch(
+        "/.netlify/functions/deleteProject",
+        {
+          method: "DELETE",
+          headers: {
+            Authorization: "Bearer " + googleCredential,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            projectId,
+            expectedTaskCount: taskCount
+          })
+        }
+      );
+  
+      const result = await response.json();
+  
+      if (!response.ok || !result.success) {
+        throw new Error(
+          result.error || "Unable to delete project."
+        );
+      }
+  
+      deleted = true;
+  
+      // Remove the confirmed deleted project locally.
+  
+      projects = projects.filter(
+        p => p.id !== projectId
+      );
+  
+      state.selectedProject = null;
+      state.selectedTask = null;
+      state.addTaskOpen = false;
+      state.view = "projects";
+  
+      // Reload the current Airtable data.
+  
+      const data = await loadAirtableData();
+  
+      const {
+        sessions,
+        rolesById
+      } = mapAirtableData(data);
+  
+      airtableRolesById = rolesById;
+  
+      projects = sessions.map(
+        airtableSessionToProject
+      );
+  
+      state.lastSync = new Date().toLocaleString();
+  
+      managingProject = false;
+  
+      closeEditProjectModal();
+      render();
+  
+      window.scrollTo(0, 0);
+  
+      toast(
+        "Project deleted",
+        result.deletedTaskCount + " tasks removed."
+      );
+  
+    } catch (error) {
+      managingProject = false;
+  
+      if (deleted) {
+        closeEditProjectModal();
+        render();
+  
+        toast(
+          "Project deleted",
+          "Refresh to retrieve the latest Airtable data."
+        );
+  
+      } else {
+        projectEditError(
+          error.message +
+          " Refresh before attempting deletion again."
+        );
+  
+        controls.forEach(control => {
+          control.disabled = false;
+        });
+  
+        // Require a refresh before another deletion attempt.
+        button.disabled = true;
+        button.textContent = "Delete Project";
+      }
+  
+    } finally {
+      managingProject = false;
+    }
+  }
+  

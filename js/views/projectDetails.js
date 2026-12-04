@@ -26,12 +26,11 @@ function resetDetailFilters(projectId) {
 /* ---------- Task display helpers ---------- */
 
 function detailTaskStatus(t) {
-  if (t.done) return "Completed";
-  if (t.due && d(t.due) < TODAY) return "Overdue";
-  if (t.blocked) return "Blocked";
-  if (t.started) return "In Progress";
-
-  return "Not Started";
+    if (t.done) return "Completed";
+    if (t.blocked) return "Blocked";
+    if (t.started) return "In Progress";
+    if (t.due && d(t.due) < TODAY) return "Overdue";
+    return "Not Started";
 }
 
 function detailStatusPill(t) {

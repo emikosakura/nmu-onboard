@@ -1847,23 +1847,19 @@
   }
   
   .all-project-table th:first-child {
-    width: 30%;
+    width: 32%;
   }
   
   .all-project-table th:nth-child(2) {
-    width: 20%;
+    width: 23%;
   }
   
   .all-project-table th:nth-child(3) {
-    width: 20%;
+    width: 25%;
   }
   
   .all-project-table th:nth-child(4) {
-    width: 14%;
-  }
-  
-  .all-project-table th:nth-child(5) {
-    width: 16%;
+    width: 20%;
   }
   
   .all-project-table td {
@@ -2961,4 +2957,64 @@
 
 .mobile-topbar .mobile-nav button.active {
     color: var(--navy);
+}
+
+/* ---------- Project status details ---------- */
+
+.project-status-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  
+  .project-status-detail {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+
+
+/* ---------- Project deletion ---------- */
+
+.project-delete-section {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 20px;
+    padding: 16px 0;
+    border-top: 1px solid var(--line);
+}
+
+.project-delete-section strong {
+    font-size: 13px;
+    color: var(--red);
+}
+
+.project-delete-section p {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.5;
+    margin: 5px 0 0;
+}
+
+.project-delete-btn {
+    background: #fff;
+    border: 1px solid #efb8b8;
+    color: var(--red);
+    font-size: 12px;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.project-delete-btn:hover {
+    background: var(--red-bg);
+    border-color: var(--red);
+}
+
+.project-delete-btn:disabled {
+    opacity: .5;
+    cursor: default;
 }
