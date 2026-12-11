@@ -1,13 +1,11 @@
 "use strict";
 
-const GOOGLE_CLIENT_ID =
-  "844507993343-9llk81gbehl92vlrlgjibko8508eepll.apps.googleusercontent.com";
-
 const AUTH_STORAGE_KEY = "nmu_onboard_credential";
 
 let googleCredential = null;
 let authenticatedUser = null;
 let signInPending = false;
+let demoLoginPending = false;
 
 /* ---------- Session storage ---------- */
 
@@ -22,7 +20,7 @@ function saveAuthSession(credential) {
 function getSavedAuthSession() {
   try {
     return sessionStorage.getItem(AUTH_STORAGE_KEY);
-  } catch (error) {
+  } catch {
     return null;
   }
 }
@@ -37,9 +35,9 @@ function clearAuthSession() {
 
 /* ---------- Google Sign-In ---------- */
 
-function initializeGoogleSignIn() {
+function initializeGoogleSignIn(clientId) {
   google.accounts.id.initialize({
-    client_id: GOOGLE_CLIENT_ID,
+    client_id: clientId,
     callback: handleGoogleSignIn
   });
 
@@ -54,6 +52,63 @@ function initializeGoogleSignIn() {
   );
 }
 
+/* ---------- Demo Sign-In ---------- */
+
+async function handleDemoSignIn(role) {
+  if (
+    signInPending ||
+    demoLoginPending ||
+    authenticatedUser
+  ) return;
+
+  const message = document.getElementById("authMessage");
+  const buttons = document.querySelectorAll("[data-demo-role]");
+
+  demoLoginPending = true;
+
+  buttons.forEach(button => {
+    button.disabled = true;
+  });
+
+  message.textContent = "Opening testing workspace...";
+
+  try {
+    const result = await fetch(
+      "/.netlify/functions/demoLogin",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ role }),
+        cache: "no-store"
+      }
+    );
+
+    const data = await result.json();
+
+    if (!result.ok || !data.success) {
+      throw new Error(
+        data.error || "Testing sign-in failed."
+      );
+    }
+
+    await handleGoogleSignIn({
+      credential: data.credential
+    });
+
+  } catch (error) {
+    message.textContent = error.message;
+
+  } finally {
+    demoLoginPending = false;
+
+    buttons.forEach(button => {
+      button.disabled = false;
+    });
+  }
+}
+
 /* ---------- Authenticate and load workspace ---------- */
 
 async function handleGoogleSignIn(response, restoring = false) {
@@ -62,7 +117,7 @@ async function handleGoogleSignIn(response, restoring = false) {
   const message = document.getElementById("authMessage");
 
   if (!response.credential) {
-    message.textContent = "Google sign-in failed.";
+    message.textContent = "Sign-in failed.";
     return;
   }
 
@@ -138,23 +193,56 @@ function signOut() {
   window.location.reload();
 }
 
-/* ---------- Restore session on page load ---------- */
+/* ---------- Initialize authentication ---------- */
 
 window.addEventListener("load", async function () {
+  const message = document.getElementById("authMessage");
 
-  if (typeof google !== "undefined" && google.accounts) {
-    initializeGoogleSignIn();
-  } else {
-    document.getElementById("authMessage").textContent =
-      "Unable to load Google Sign-In.";
-  }
-
-  const savedCredential = getSavedAuthSession();
-
-  if (savedCredential) {
-    await handleGoogleSignIn(
-      { credential: savedCredential },
-      true
+  try {
+    const result = await fetch(
+      "/.netlify/functions/authConfig",
+      { cache: "no-store" }
     );
+
+    if (!result.ok) {
+      throw new Error("Unable to load sign-in configuration.");
+    }
+
+    const config = await result.json();
+
+    if (config.demoEnabled === true) {
+      const demoSection = document.getElementById("demoLogin");
+
+      demoSection.hidden = false;
+
+      document.querySelectorAll("[data-demo-role]")
+        .forEach(button => {
+          button.addEventListener("click", function () {
+            handleDemoSignIn(button.dataset.demoRole);
+          });
+        });
+    }
+
+    if (
+      config.googleClientId &&
+      typeof google !== "undefined" &&
+      google.accounts
+    ) {
+      initializeGoogleSignIn(config.googleClientId);
+    } else {
+      message.textContent = "Google Sign-In is unavailable.";
+    }
+
+    const savedCredential = getSavedAuthSession();
+
+    if (savedCredential) {
+      await handleGoogleSignIn(
+        { credential: savedCredential },
+        true
+      );
+    }
+
+  } catch (error) {
+    message.textContent = error.message;
   }
 });

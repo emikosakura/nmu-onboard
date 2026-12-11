@@ -3469,3 +3469,91 @@
   .task-document-error:empty {
     display: none;
   }
+
+  /* Solid login background */
+#roleOverlay,
+#roleOverlay .login-wrapper {
+  background: #f2f5f8;
+  background-image: none;
+}
+
+/* ---------- Login background ---------- */
+
+#roleOverlay,
+#roleOverlay .login-wrapper {
+  background: #f2f5f8;
+  background-image: none;
+}
+
+/* ---------- Testing login ---------- */
+
+.demo-login[hidden] {
+  display: none !important;
+}
+
+.demo-login {
+  width: 100%;
+  margin-top: 22px;
+}
+
+.demo-login-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #7c8ea1;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.demo-login-divider::before,
+.demo-login-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #e2eaf1;
+}
+
+.demo-login-description {
+  margin: 14px 0;
+  font-size: 13px;
+  color: #42566b;
+  text-align: center;
+}
+
+.demo-login-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.demo-login-btn {
+  width: 100%;
+  padding: 11px 16px;
+  background: #ffffff;
+  border: 1px solid #d8e0ea;
+  border-radius: 8px;
+  color: #2c3185;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.demo-login-btn:hover {
+  background: #eef2fa;
+  border-color: #2c3185;
+}
+
+.demo-login-btn:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+.demo-login-note {
+  margin: 12px 0 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: #7c8ea1;
+  text-align: center;
+}
