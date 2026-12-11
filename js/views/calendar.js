@@ -10,7 +10,8 @@ calendarMonth.setDate(1);
 let calendarSelectedDate = "";
 let calendarProject = "";
 let calendarRole = "";
-let calendarShowCompleted = false;
+let calendarStatus = "";
+let calendarPriority = "";
 
 function getCalendarEvents() {
   const events = {};
@@ -31,7 +32,27 @@ function getCalendarEvents() {
     addEvent(p.end, { type: "end", p });
 
     p.tasks.forEach(t => {
-      if (!calendarShowCompleted && t.done) return;
+      if (calendarStatus === "Overdue") {
+        if (
+          t.done ||
+          !t.due ||
+          !(iso(d(t.due)) < iso(new Date()))
+        ) return;
+      } else if (
+        calendarStatus &&
+        detailTaskStatus(t) !== calendarStatus
+      ) {
+        return;
+      }
+
+      if (calendarPriority === "none") {
+        if (t.pri) return;
+      } else if (
+        calendarPriority &&
+        t.pri !== calendarPriority
+      ) {
+        return;
+      }
 
       if (
         calendarRole &&
@@ -263,50 +284,79 @@ function renderCalendar() {
         </div>
       </div>
 
-      <div class="card calendar-filters">
+      <div class="card all-project-filters">
 
-        <select class="select"
-          id="calendarProject"
-          aria-label="Filter by project">
+        <div class="all-project-filter-row">
 
-          <option value="">All projects</option>
+          <select class="select"
+            id="calendarProject"
+            aria-label="Filter by project">
 
-          ${projects.map(p => `
-            <option value="${esc(p.id)}"
-              ${calendarProject === p.id ? "selected" : ""}>
-              ${esc(calendarProjectLabel(p))}
-            </option>
-          `).join("")}
+            <option value="">All projects</option>
 
-        </select>
+            ${projects.map(p => `
+              <option value="${esc(p.id)}"
+                ${calendarProject === p.id ? "selected" : ""}>
+                ${esc(calendarProjectLabel(p))}
+              </option>
+            `).join("")}
 
-        <select class="select"
-          id="calendarRole"
-          aria-label="Filter by assigned role">
+          </select>
 
-          <option value="">All roles</option>
+          <select class="select"
+            id="calendarRole"
+            aria-label="Filter by assigned role">
 
-          ${roles.map(role => `
-            <option value="${esc(role)}"
-              ${calendarRole === role ? "selected" : ""}>
-              ${esc(role)}
-            </option>
-          `).join("")}
+            <option value="">All roles</option>
 
-        </select>
+            ${roles.map(role => `
+              <option value="${esc(role)}"
+                ${calendarRole === role ? "selected" : ""}>
+                ${esc(role)}
+              </option>
+            `).join("")}
 
-        <label class="calendar-completed-label">
-          <input type="checkbox"
-            id="calendarCompleted"
-            ${calendarShowCompleted ? "checked" : ""}>
-          Show completed tasks
-        </label>
+          </select>
 
-        <button type="button"
-          class="link-btn"
-          data-calendar-action="clear">
-          Clear filters
-        </button>
+          ${projectFilterSelect(
+            "calendarStatus",
+            "All statuses",
+            [
+              "Not Started",
+              "In Progress",
+              "Blocked",
+              "Overdue",
+              "Completed"
+            ],
+            calendarStatus
+          )}
+
+          <select class="select"
+            id="calendarPriority"
+            aria-label="Filter by priority">
+
+            ${[
+              ["", "All priorities"],
+              ["High", "High"],
+              ["Medium", "Medium"],
+              ["Low", "Low"],
+              ["none", "No priority"]
+            ].map(([value, label]) => `
+              <option value="${value}"
+                ${calendarPriority === value ? "selected" : ""}>
+                ${esc(label)}
+              </option>
+            `).join("")}
+
+          </select>
+
+          <button type="button"
+            class="link-btn"
+            data-calendar-action="clear">
+            Clear filters
+          </button>
+
+        </div>
 
       </div>
 
@@ -431,7 +481,8 @@ document.addEventListener("click", function(event) {
     case "clear":
       calendarProject = "";
       calendarRole = "";
-      calendarShowCompleted = false;
+      calendarStatus = "";
+      calendarPriority = "";
       break;
 
     default:
@@ -454,8 +505,12 @@ document.addEventListener("change", function(event) {
       calendarRole = event.target.value;
       break;
 
-    case "calendarCompleted":
-      calendarShowCompleted = event.target.checked;
+    case "calendarStatus":
+      calendarStatus = event.target.value;
+      break;
+
+    case "calendarPriority":
+      calendarPriority = event.target.value;
       break;
 
     default:

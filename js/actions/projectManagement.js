@@ -107,6 +107,8 @@ function openEditProjectModal(projectId) {
       </span>
     </div>
 
+    <div id="epOverdueWarning" aria-live="polite"></div>
+
     <div class="project-delete-section">
     <div>
         <strong>Delete Project</strong>
@@ -150,7 +152,18 @@ function openEditProjectModal(projectId) {
   });
 
   document.body.appendChild(dialog);
-  dialog.showModal();
+
+    const startInput = dialog.querySelector("#epStart");
+
+    startInput.addEventListener("input", () => {
+    updateEditedProjectOverdueWarning(project);
+    });
+
+    startInput.addEventListener("change", () => {
+    updateEditedProjectOverdueWarning(project);
+    });
+
+    dialog.showModal(); 
 }
 
 function projectEditError(message) {
@@ -465,3 +478,86 @@ async function deleteProject(projectId, button) {
     }
   }
   
+  /* ---------- Project scheduling warnings ---------- */
+
+function countEditedProjectOverdueTasks(
+    project,
+    newStartDate
+  ) {
+    if (
+      !project ||
+      !project.start ||
+      !newStartDate
+    ) return 0;
+  
+    const oldStart = d(project.start);
+    const newStart = d(newStartDate);
+  
+    if (
+      !Number.isFinite(oldStart.getTime()) ||
+      !Number.isFinite(newStart.getTime())
+    ) return 0;
+  
+    const dateShift = Math.round(
+      (newStart.getTime() - oldStart.getTime()) /
+      86400000
+    );
+  
+    const today = iso(new Date());
+  
+    return project.tasks.filter(task => {
+      if (task.done) return false;
+  
+      let dueDate = "";
+  
+      // Preserve manually assigned deadlines.
+      if (task.customDue) {
+        dueDate = task.customDue;
+  
+      } else {
+        const originalDue =
+          task.originalDue || task.due;
+  
+        if (!originalDue) return false;
+  
+        const originalDate = d(originalDue);
+  
+        if (
+          !Number.isFinite(originalDate.getTime())
+        ) return false;
+  
+        dueDate = iso(
+          addDays(originalDate, dateShift)
+        );
+      }
+  
+      return dueDate && dueDate < today;
+    }).length;
+  }
+  
+  function updateEditedProjectOverdueWarning(project) {
+    const start = document.getElementById("epStart");
+  
+    const warning = document.getElementById(
+      "epOverdueWarning"
+    );
+  
+    if (!start || !warning) return;
+  
+    // Only show the warning when the date changes.
+    if (
+      !start.value ||
+      start.value === project.start
+    ) {
+      warning.innerHTML = "";
+      return;
+    }
+  
+    warning.innerHTML = renderProjectOverdueWarning(
+      countEditedProjectOverdueTasks(
+        project,
+        start.value
+      ),
+      true
+    );
+  }

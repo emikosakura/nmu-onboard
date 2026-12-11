@@ -397,6 +397,7 @@ function renderNewProject() {
         <strong>Estimated Program End Date</strong>
         <p id="npEndDate">Select a start date</p>
       </div>
+      <div id="npOverdueWarning" aria-live="polite"></div>
 
       <p class="np-help">
         Task deadlines are calculated backward
@@ -466,6 +467,10 @@ function renderNewProject() {
           <dd>${count}</dd>
         </dl>
       </div>
+
+      ${renderProjectOverdueWarning(
+        countNewProjectOverdueTasks(draft.startDate)
+      )}
 
       <p class="np-help">
         Creating this project will save a Session
@@ -573,28 +578,34 @@ function updateProjectNamePreview() {
 }
 
 function updateProjectEndDate() {
-  const start = document.getElementById("npStartDate").value;
-
-  const duration = Number(
-    document.getElementById("npDuration").value
-  );
-
-  const output = document.getElementById("npEndDate");
-
-  if (
-    !start ||
-    !Number.isInteger(duration) ||
-    duration < 1 ||
-    duration > 365
-  ) {
-    output.textContent = "Enter valid program dates";
-    return;
+    const start = document.getElementById(
+      "npStartDate"
+    ).value;
+  
+    const duration = Number(
+      document.getElementById("npDuration").value
+    );
+  
+    const output = document.getElementById(
+      "npEndDate"
+    );
+  
+    updateNewProjectOverdueWarning(start);
+  
+    if (
+      !start ||
+      !Number.isInteger(duration) ||
+      duration < 1 ||
+      duration > 365
+    ) {
+      output.textContent = "Enter valid program dates";
+      return;
+    }
+  
+    output.textContent = fmtYr(
+      addDays(d(start), duration - 1)
+    );
   }
-
-  output.textContent = fmtYr(
-    addDays(d(start), duration - 1)
-  );
-}
 
 function newProjectError(message) {
   const box = document.getElementById("npError");
@@ -639,3 +650,86 @@ function captureProjectDraft() {
     );
   }
 }
+
+/* ---------- Overdue task warnings ---------- */
+
+function countNewProjectOverdueTasks(startDate) {
+    if (!startDate || !projectDraft) return 0;
+  
+    const start = d(startDate);
+  
+    if (!Number.isFinite(start.getTime())) return 0;
+  
+    const template = selectedProjectTemplate();
+  
+    if (!template) return 0;
+  
+    const stepIds = new Set(
+      template.fields.Steps || []
+    );
+  
+    const today = iso(new Date());
+  
+    return (airtableCatalog?.Steps || []).filter(step => {
+      if (!stepIds.has(step.id)) return false;
+  
+      const rawDays = step.fields.Days;
+  
+      if (rawDays == null || rawDays === "") return false;
+  
+      const days = Number(rawDays);
+  
+      if (!Number.isFinite(days)) return false;
+  
+      const dueDate = iso(
+        addDays(d(startDate), -days)
+      );
+  
+      return dueDate < today;
+    }).length;
+  }
+  
+  function renderProjectOverdueWarning(count, editing = false) {
+    if (!count) return "";
+  
+    const taskLabel = count === 1 ? "task" : "tasks";
+  
+    return `
+      <div class="project-overdue-warning">
+        <div class="project-overdue-icon">
+          ${icon("warn", 20)}
+        </div>
+  
+        <div>
+          <strong>Overdue Task Warning</strong>
+  
+          <p>
+            Based on the selected start date,
+            <b>${count} ${taskLabel}</b>
+            will be overdue
+            ${editing
+              ? "after updating this project."
+              : "when this project is created."}
+          </p>
+  
+          <p>
+            Consider selecting a later start date
+            to allow sufficient time for onboarding.
+            You may still continue with the selected date.
+          </p>
+        </div>
+      </div>
+    `;
+  }
+  
+  function updateNewProjectOverdueWarning(startDate) {
+    const warning = document.getElementById(
+      "npOverdueWarning"
+    );
+  
+    if (!warning) return;
+  
+    warning.innerHTML = renderProjectOverdueWarning(
+      countNewProjectOverdueTasks(startDate)
+    );
+  }

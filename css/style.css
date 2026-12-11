@@ -3557,3 +3557,45 @@
   color: #7c8ea1;
   text-align: center;
 }
+
+/* ---------- Project overdue task warning ---------- */
+
+.project-overdue-warning {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 16px;
+    margin: 16px 0;
+    background: var(--amber-bg);
+    border: 1px solid #efd6a8;
+    border-radius: 10px;
+    color: #925b13;
+  }
+  
+  .project-overdue-icon {
+    flex: 0 0 auto;
+    color: var(--amber);
+    margin-top: 1px;
+  }
+  
+  .project-overdue-warning strong {
+    display: block;
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  
+  .project-overdue-warning p {
+    font-size: 13px;
+    line-height: 1.5;
+    margin: 4px 0 0;
+  }
+  
+  .project-overdue-warning b {
+    font-weight: 700;
+  }
+  
+  #npOverdueWarning:empty,
+  #epOverdueWarning:empty {
+    display: none;
+  }
